@@ -1,0 +1,393 @@
+{
+  "schema_version": "1.0.0",
+  "title": "CleverDog 虚拟接线台",
+  "description": "在电脑上先接好信号线与电源线，校验通过后再按同一拓扑装真机。接线规则来自 hardware/spec.json 与 docs/协议与引脚速查.md。",
+  "rails": [
+    {"id": "rail.gnd", "label": "GND", "kind": "gnd", "color": "#222222"},
+    {"id": "rail.5v_logic", "label": "主控 5V", "kind": "power", "color": "#c0392b"},
+    {"id": "rail.5v_servo", "label": "舵机 5V", "kind": "power", "color": "#e74c3c"},
+    {"id": "rail.3v3", "label": "3.3V", "kind": "power", "color": "#e67e22"}
+  ],
+  "boards": [
+    {
+      "id": "mcu",
+      "label": "STM32F103C8T6 最小系统板",
+      "role": "controller",
+      "required": true,
+      "notes": "官方规约主控。排针建议焊接后插主控 PCB，避免顶到下层语音板短路。",
+      "pins": [
+        {"id": "mcu.GND", "label": "GND", "kind": "gnd", "side": "both"},
+        {"id": "mcu.5V", "label": "5V", "kind": "power", "side": "left"},
+        {"id": "mcu.3V3", "label": "3.3V", "kind": "power", "side": "left"},
+        {"id": "mcu.PA0", "label": "PA0", "kind": "pwm", "side": "left", "hint": "TIM2_CH1 左前腿"},
+        {"id": "mcu.PA1", "label": "PA1", "kind": "pwm", "side": "left", "hint": "TIM2_CH2 右前腿"},
+        {"id": "mcu.PA2", "label": "PA2", "kind": "pwm", "side": "left", "hint": "TIM2_CH3 左后腿"},
+        {"id": "mcu.PA3", "label": "PA3", "kind": "pwm", "side": "left", "hint": "TIM2_CH4 右后腿"},
+        {"id": "mcu.PA6", "label": "PA6", "kind": "pwm", "side": "left", "hint": "TIM3_CH1 尾巴"},
+        {"id": "mcu.PA7", "label": "PA7", "kind": "gpio", "side": "left", "hint": "可选触摸 OUT"},
+        {"id": "mcu.PA9", "label": "PA9", "kind": "uart_tx", "side": "right", "hint": "USART1 TX → SU-03T RX"},
+        {"id": "mcu.PA10", "label": "PA10", "kind": "uart_rx", "side": "right", "hint": "USART1 RX ← SU-03T TX"},
+        {"id": "mcu.PB8", "label": "PB8", "kind": "i2c", "side": "right", "hint": "OLED SCL"},
+        {"id": "mcu.PB9", "label": "PB9", "kind": "i2c", "side": "right", "hint": "OLED SDA"},
+        {"id": "mcu.PB10", "label": "PB10", "kind": "uart_tx", "side": "right", "hint": "USART3 TX → JDY-23 RX"},
+        {"id": "mcu.PB11", "label": "PB11", "kind": "uart_rx", "side": "right", "hint": "USART3 RX ← JDY-23 TX"},
+        {"id": "mcu.PC13", "label": "PC13", "kind": "gpio", "side": "right", "hint": "板载 LED"}
+      ]
+    }
+  ],
+  "modules": [
+    {
+      "id": "servo_fl",
+      "label": "左前腿舵机 SG90",
+      "group": "servos",
+      "required": true,
+      "notes": "黄线信号、红线供电、棕/黑线地。信号接 PA0。",
+      "pins": [
+        {"id": "servo_fl.signal", "label": "信号(黄)", "kind": "pwm"},
+        {"id": "servo_fl.vcc", "label": "VCC(红)", "kind": "power"},
+        {"id": "servo_fl.gnd", "label": "GND(棕)", "kind": "gnd"}
+      ]
+    },
+    {
+      "id": "servo_fr",
+      "label": "右前腿舵机 SG90",
+      "group": "servos",
+      "required": true,
+      "notes": "信号接 PA1；固件脉宽用 180−Angle 镜像。",
+      "pins": [
+        {"id": "servo_fr.signal", "label": "信号(黄)", "kind": "pwm"},
+        {"id": "servo_fr.vcc", "label": "VCC(红)", "kind": "power"},
+        {"id": "servo_fr.gnd", "label": "GND(棕)", "kind": "gnd"}
+      ]
+    },
+    {
+      "id": "servo_rl",
+      "label": "左后腿舵机 SG90",
+      "group": "servos",
+      "required": true,
+      "notes": "信号接 PA2。",
+      "pins": [
+        {"id": "servo_rl.signal", "label": "信号(黄)", "kind": "pwm"},
+        {"id": "servo_rl.vcc", "label": "VCC(红)", "kind": "power"},
+        {"id": "servo_rl.gnd", "label": "GND(棕)", "kind": "gnd"}
+      ]
+    },
+    {
+      "id": "servo_rr",
+      "label": "右后腿舵机 SG90",
+      "group": "servos",
+      "required": true,
+      "notes": "信号接 PA3；固件脉宽镜像。",
+      "pins": [
+        {"id": "servo_rr.signal", "label": "信号(黄)", "kind": "pwm"},
+        {"id": "servo_rr.vcc", "label": "VCC(红)", "kind": "power"},
+        {"id": "servo_rr.gnd", "label": "GND(棕)", "kind": "gnd"}
+      ]
+    },
+    {
+      "id": "servo_tail",
+      "label": "尾巴舵机 SG90",
+      "group": "servos",
+      "required": true,
+      "notes": "信号接 PA6；尾面横装，轴朝后。",
+      "pins": [
+        {"id": "servo_tail.signal", "label": "信号(黄)", "kind": "pwm"},
+        {"id": "servo_tail.vcc", "label": "VCC(红)", "kind": "power"},
+        {"id": "servo_tail.gnd", "label": "GND(棕)", "kind": "gnd"}
+      ]
+    },
+    {
+      "id": "oled",
+      "label": "1.3寸 SH1106 OLED",
+      "group": "display",
+      "required": true,
+      "notes": "4 针顺序必须 GND-VCC-SCL-SDA。软件 I2C：SCL=PB8、SDA=PB9。",
+      "pins": [
+        {"id": "oled.gnd", "label": "GND", "kind": "gnd"},
+        {"id": "oled.vcc", "label": "VCC", "kind": "power"},
+        {"id": "oled.scl", "label": "SCL", "kind": "i2c"},
+        {"id": "oled.sda", "label": "SDA", "kind": "i2c"}
+      ]
+    },
+    {
+      "id": "su03t",
+      "label": "SU-03T 语音模块",
+      "group": "voice",
+      "required": true,
+      "notes": "USART1 @ 9600。注意 TX↔RX 交叉；麦克风/喇叭焊在语音板上。",
+      "pins": [
+        {"id": "su03t.vcc", "label": "VCC", "kind": "power"},
+        {"id": "su03t.gnd", "label": "GND", "kind": "gnd"},
+        {"id": "su03t.rx", "label": "RX", "kind": "uart_rx"},
+        {"id": "su03t.tx", "label": "TX", "kind": "uart_tx"},
+        {"id": "su03t.mic_p", "label": "MIC+", "kind": "analog"},
+        {"id": "su03t.mic_n", "label": "MIC-", "kind": "analog"},
+        {"id": "su03t.spk_p", "label": "SPK+", "kind": "analog"},
+        {"id": "su03t.spk_n", "label": "SPK-", "kind": "analog"}
+      ]
+    },
+    {
+      "id": "mic",
+      "label": "驻极体麦克风",
+      "group": "voice",
+      "required": true,
+      "notes": "焊到语音板 MIC+/MIC-。",
+      "pins": [
+        {"id": "mic.p", "label": "MIC+", "kind": "analog"},
+        {"id": "mic.n", "label": "MIC-", "kind": "analog"}
+      ]
+    },
+    {
+      "id": "speaker",
+      "label": "喇叭 0.25W 8Ω",
+      "group": "voice",
+      "required": true,
+      "notes": "焊到语音板 SPK+/SPK-。",
+      "pins": [
+        {"id": "speaker.p", "label": "SPK+", "kind": "analog"},
+        {"id": "speaker.n", "label": "SPK-", "kind": "analog"}
+      ]
+    },
+    {
+      "id": "jdy23",
+      "label": "JDY-23 蓝牙",
+      "group": "bluetooth",
+      "required": false,
+      "notes": "USART3 @ 115200。仅语音控制时可暂不装；AI Bridge / 手机 App 需要。",
+      "pins": [
+        {"id": "jdy23.vcc", "label": "VCC", "kind": "power"},
+        {"id": "jdy23.gnd", "label": "GND", "kind": "gnd"},
+        {"id": "jdy23.rx", "label": "RX", "kind": "uart_rx"},
+        {"id": "jdy23.tx", "label": "TX", "kind": "uart_tx"}
+      ]
+    },
+    {
+      "id": "ttp223",
+      "label": "TTP223 触摸（可选）",
+      "group": "optional",
+      "required": false,
+      "notes": "OUT→PA7，VCC→3.3V。没接时 PA7 下拉，不会误触发。",
+      "pins": [
+        {"id": "ttp223.vcc", "label": "VCC", "kind": "power"},
+        {"id": "ttp223.gnd", "label": "GND", "kind": "gnd"},
+        {"id": "ttp223.out", "label": "OUT", "kind": "gpio"}
+      ]
+    },
+    {
+      "id": "charger",
+      "label": "5V 充放电模块",
+      "group": "power",
+      "required": true,
+      "notes": "锂电池 B+/B- 输入，升压 5V 输出给主控与舵机供电轨。",
+      "pins": [
+        {"id": "charger.bat_p", "label": "B+", "kind": "battery"},
+        {"id": "charger.bat_n", "label": "B-", "kind": "gnd"},
+        {"id": "charger.out_5v", "label": "5V OUT", "kind": "power"},
+        {"id": "charger.out_gnd", "label": "GND OUT", "kind": "gnd"}
+      ]
+    },
+    {
+      "id": "battery",
+      "label": "3.7V 锂电池 ≥1000mAh",
+      "group": "power",
+      "required": true,
+      "notes": "尺寸上限约 34×8×70 mm。",
+      "pins": [
+        {"id": "battery.p", "label": "+", "kind": "battery"},
+        {"id": "battery.n", "label": "-", "kind": "gnd"}
+      ]
+    }
+  ],
+  "nets": [
+    {
+      "id": "net.power_battery",
+      "label": "电池 → 充放电模块",
+      "required": true,
+      "subsystem": "power",
+      "wires": [
+        ["battery.p", "charger.bat_p"],
+        ["battery.n", "charger.bat_n"]
+      ]
+    },
+    {
+      "id": "net.power_rail_5v",
+      "label": "充放电 5V → 主控/舵机供电轨",
+      "required": true,
+      "subsystem": "power",
+      "wires": [
+        ["charger.out_5v", "rail.5v_logic"],
+        ["charger.out_5v", "rail.5v_servo"],
+        ["charger.out_gnd", "rail.gnd"]
+      ],
+      "notes": "真机上两路 5V 常共地；可用拨动开关分路。仿真要求两轨都从充放电模块取电。"
+    },
+    {
+      "id": "net.mcu_power",
+      "label": "主控板供电",
+      "required": true,
+      "subsystem": "power",
+      "wires": [
+        ["mcu.5V", "rail.5v_logic"],
+        ["mcu.GND", "rail.gnd"]
+      ]
+    },
+    {
+      "id": "net.servo_fl",
+      "label": "左前腿舵机",
+      "required": true,
+      "subsystem": "legs",
+      "wires": [
+        ["servo_fl.signal", "mcu.PA0"],
+        ["servo_fl.vcc", "rail.5v_servo"],
+        ["servo_fl.gnd", "rail.gnd"]
+      ]
+    },
+    {
+      "id": "net.servo_fr",
+      "label": "右前腿舵机",
+      "required": true,
+      "subsystem": "legs",
+      "wires": [
+        ["servo_fr.signal", "mcu.PA1"],
+        ["servo_fr.vcc", "rail.5v_servo"],
+        ["servo_fr.gnd", "rail.gnd"]
+      ]
+    },
+    {
+      "id": "net.servo_rl",
+      "label": "左后腿舵机",
+      "required": true,
+      "subsystem": "legs",
+      "wires": [
+        ["servo_rl.signal", "mcu.PA2"],
+        ["servo_rl.vcc", "rail.5v_servo"],
+        ["servo_rl.gnd", "rail.gnd"]
+      ]
+    },
+    {
+      "id": "net.servo_rr",
+      "label": "右后腿舵机",
+      "required": true,
+      "subsystem": "legs",
+      "wires": [
+        ["servo_rr.signal", "mcu.PA3"],
+        ["servo_rr.vcc", "rail.5v_servo"],
+        ["servo_rr.gnd", "rail.gnd"]
+      ]
+    },
+    {
+      "id": "net.servo_tail",
+      "label": "尾巴舵机",
+      "required": true,
+      "subsystem": "tail",
+      "wires": [
+        ["servo_tail.signal", "mcu.PA6"],
+        ["servo_tail.vcc", "rail.5v_servo"],
+        ["servo_tail.gnd", "rail.gnd"]
+      ]
+    },
+    {
+      "id": "net.oled",
+      "label": "OLED I2C",
+      "required": true,
+      "subsystem": "display",
+      "wires": [
+        ["oled.gnd", "rail.gnd"],
+        ["oled.vcc", "rail.5v_logic"],
+        ["oled.scl", "mcu.PB8"],
+        ["oled.sda", "mcu.PB9"]
+      ]
+    },
+    {
+      "id": "net.su03t_uart",
+      "label": "SU-03T 串口（交叉）",
+      "required": true,
+      "subsystem": "voice",
+      "wires": [
+        ["su03t.vcc", "rail.5v_logic"],
+        ["su03t.gnd", "rail.gnd"],
+        ["su03t.rx", "mcu.PA9"],
+        ["su03t.tx", "mcu.PA10"]
+      ],
+      "common_mistakes": [
+        {"wires": [["su03t.rx", "mcu.PA10"], ["su03t.tx", "mcu.PA9"]], "message": "USART1 接成了 TX–TX / RX–RX，语音字节发不出去"}
+      ]
+    },
+    {
+      "id": "net.su03t_mic",
+      "label": "麦克风 → SU-03T",
+      "required": true,
+      "subsystem": "voice",
+      "wires": [
+        ["mic.p", "su03t.mic_p"],
+        ["mic.n", "su03t.mic_n"]
+      ]
+    },
+    {
+      "id": "net.su03t_spk",
+      "label": "喇叭 → SU-03T",
+      "required": true,
+      "subsystem": "voice",
+      "wires": [
+        ["speaker.p", "su03t.spk_p"],
+        ["speaker.n", "su03t.spk_n"]
+      ]
+    },
+    {
+      "id": "net.jdy23",
+      "label": "JDY-23 蓝牙串口（交叉）",
+      "required": false,
+      "subsystem": "bluetooth",
+      "wires": [
+        ["jdy23.vcc", "rail.5v_logic"],
+        ["jdy23.gnd", "rail.gnd"],
+        ["jdy23.rx", "mcu.PB10"],
+        ["jdy23.tx", "mcu.PB11"]
+      ],
+      "common_mistakes": [
+        {"wires": [["jdy23.rx", "mcu.PB11"], ["jdy23.tx", "mcu.PB10"]], "message": "USART3 接成了 TX–TX / RX–RX，蓝牙/AI Bridge 无响应"}
+      ]
+    },
+    {
+      "id": "net.ttp223",
+      "label": "TTP223 触摸",
+      "required": false,
+      "subsystem": "touch",
+      "wires": [
+        ["ttp223.vcc", "rail.3v3"],
+        ["ttp223.gnd", "rail.gnd"],
+        ["ttp223.out", "mcu.PA7"]
+      ]
+    },
+    {
+      "id": "net.mcu_3v3_touch_rail",
+      "label": "主控 3.3V 轨（触摸用）",
+      "required": false,
+      "subsystem": "touch",
+      "wires": [
+        ["mcu.3V3", "rail.3v3"]
+      ],
+      "notes": "装 TTP223 时需要把 MCU 3.3V 接到 3.3V 轨。"
+    }
+  ],
+  "subsystems": [
+    {"id": "power", "label": "电源", "probe": "测 5V/GND 是否成网，无电源短路"},
+    {"id": "legs", "label": "四腿舵机", "probe": "PA0–PA3 各有独立 PWM 信号线"},
+    {"id": "tail", "label": "尾巴舵机", "probe": "PA6 有 PWM 信号线"},
+    {"id": "display", "label": "OLED", "probe": "PB8/PB9 I2C 成对接通"},
+    {"id": "voice", "label": "语音链路", "probe": "USART1 交叉 + 咪头/喇叭接到 SU-03T"},
+    {"id": "bluetooth", "label": "蓝牙/AI", "probe": "USART3 交叉（可选）"},
+    {"id": "touch", "label": "触摸", "probe": "PA7←OUT（可选）"}
+  ],
+  "kind_colors": {
+    "gnd": "#222222",
+    "power": "#c0392b",
+    "battery": "#8e44ad",
+    "pwm": "#f1c40f",
+    "uart_tx": "#27ae60",
+    "uart_rx": "#1abc9c",
+    "i2c": "#8e44ad",
+    "gpio": "#3498db",
+    "analog": "#7f8c8d"
+  }
+}

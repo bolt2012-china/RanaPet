@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "note": "Per-servo mechanical zero trim (applied on top of logical angle before PWM) and soft limits (degrees).",
+  "servos": {
+    "fl": { "trim_deg": 0, "min_deg": 10, "max_deg": 170 },
+    "fr": { "trim_deg": 0, "min_deg": 10, "max_deg": 170 },
+    "rl": { "trim_deg": 0, "min_deg": 10, "max_deg": 170 },
+    "rr": { "trim_deg": 0, "min_deg": 10, "max_deg": 170 },
+    "tail": { "trim_deg": 0, "min_deg": 15, "max_deg": 165 }
+  }
+}

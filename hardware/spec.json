@@ -1,0 +1,428 @@
+{
+  "schema_version": "1.0.0",
+  "name": "CleverDog Official Desktop Pet",
+  "source_pack": "1779162144796820/桌面宠物代码/桌面宠物代码(4.2号更新)",
+  "mcu": {
+    "part": "STM32F103C8T6",
+    "core": "Cortex-M3",
+    "clock_hz": 72000000,
+    "flash_bytes": 65536,
+    "ram_bytes": 20480,
+    "uploader": "stlink"
+  },
+  "power": {
+    "battery": "3.7V 1000mAh LiPo",
+    "rails": [
+      {
+        "id": "logic_5v",
+        "label": "主控 5V",
+        "nominal_v": 5.0,
+        "powers": [
+          "mcu",
+          "oled",
+          "su03t",
+          "jdy23"
+        ]
+      },
+      {
+        "id": "servo_5v",
+        "label": "舵机 5V",
+        "nominal_v": 5.0,
+        "powers": [
+          "fl",
+          "fr",
+          "rl",
+          "rr",
+          "tail"
+        ]
+      }
+    ]
+  },
+  "pwm": {
+    "frequency_hz": 50,
+    "period_us": 20000,
+    "prescaler": 71,
+    "arr": 19999,
+    "pulse_min_us": 500,
+    "pulse_max_us": 2500,
+    "formula": "Angle / 180 * 2000 + 500"
+  },
+  "actuators": [
+    {
+      "id": "fl",
+      "channel": 1,
+      "label": "左上",
+      "role": "leg",
+      "side": "left",
+      "end": "front",
+      "timer": "TIM2_CH1",
+      "pin": "PA0",
+      "c_func": "Servo_Angle1",
+      "mirrored_in_pwm": false,
+      "neutral_deg": 90,
+      "hard_min_deg": 0,
+      "hard_max_deg": 180,
+      "max_speed_deg_per_sec": 360,
+      "mount_mm": {
+        "x": -35.0,
+        "y": -20.0,
+        "z": 28.0
+      },
+      "link_length_mm": 38.0
+    },
+    {
+      "id": "fr",
+      "channel": 2,
+      "label": "右上",
+      "role": "leg",
+      "side": "right",
+      "end": "front",
+      "timer": "TIM2_CH2",
+      "pin": "PA1",
+      "c_func": "Servo_Angle2",
+      "mirrored_in_pwm": true,
+      "neutral_deg": 90,
+      "hard_min_deg": 0,
+      "hard_max_deg": 180,
+      "max_speed_deg_per_sec": 360,
+      "mount_mm": {
+        "x": 35.0,
+        "y": -20.0,
+        "z": 28.0
+      },
+      "link_length_mm": 38.0
+    },
+    {
+      "id": "rl",
+      "channel": 3,
+      "label": "左下",
+      "role": "leg",
+      "side": "left",
+      "end": "rear",
+      "timer": "TIM2_CH3",
+      "pin": "PA2",
+      "c_func": "Servo_Angle3",
+      "mirrored_in_pwm": false,
+      "neutral_deg": 90,
+      "hard_min_deg": 0,
+      "hard_max_deg": 180,
+      "max_speed_deg_per_sec": 360,
+      "mount_mm": {
+        "x": -35.0,
+        "y": -20.0,
+        "z": -28.0
+      },
+      "link_length_mm": 38.0
+    },
+    {
+      "id": "rr",
+      "channel": 4,
+      "label": "右下",
+      "role": "leg",
+      "side": "right",
+      "end": "rear",
+      "timer": "TIM2_CH4",
+      "pin": "PA3",
+      "c_func": "Servo_Angle4",
+      "mirrored_in_pwm": true,
+      "neutral_deg": 90,
+      "hard_min_deg": 0,
+      "hard_max_deg": 180,
+      "max_speed_deg_per_sec": 360,
+      "mount_mm": {
+        "x": 35.0,
+        "y": -20.0,
+        "z": -28.0
+      },
+      "link_length_mm": 38.0
+    },
+    {
+      "id": "tail",
+      "channel": 5,
+      "label": "尾巴",
+      "role": "tail",
+      "side": "center",
+      "end": "rear",
+      "timer": "TIM3_CH1",
+      "pin": "PA6",
+      "c_func": "WServo_Angle",
+      "mirrored_in_pwm": false,
+      "neutral_deg": 90,
+      "hard_min_deg": 0,
+      "hard_max_deg": 180,
+      "max_speed_deg_per_sec": 420,
+      "mount_mm": {
+        "x": 0.0,
+        "y": -10.0,
+        "z": -48.0
+      },
+      "link_length_mm": 40.0
+    }
+  ],
+  "oled": {
+    "controller": "SH1106",
+    "size_inch": 1.3,
+    "color": "blue",
+    "width": 128,
+    "height": 64,
+    "column_offset": 2,
+    "interface": "soft_i2c",
+    "pins": {
+      "scl": "PB8",
+      "sda": "PB9"
+    },
+    "i2c_addr_8bit": "0x78",
+    "page_bit_order": "lsb_top",
+    "faces": [
+      {
+        "mode": 0,
+        "name": "Face_sleep",
+        "label": "睡觉"
+      },
+      {
+        "mode": 1,
+        "name": "Face_stare",
+        "label": "瞪大眼"
+      },
+      {
+        "mode": 2,
+        "name": "Face_happy",
+        "label": "快乐"
+      },
+      {
+        "mode": 3,
+        "name": "Face_mania",
+        "label": "狂热"
+      },
+      {
+        "mode": 4,
+        "name": "Face_very_happy",
+        "label": "非常快乐"
+      },
+      {
+        "mode": 5,
+        "name": "Face_eyes",
+        "label": "眼睛"
+      },
+      {
+        "mode": 6,
+        "name": "Face_hello",
+        "label": "打招呼"
+      }
+    ]
+  },
+  "buses": {
+    "voice": {
+      "module": "SU-03T",
+      "uart": "USART1",
+      "tx": "PA9",
+      "rx": "PA10",
+      "baud": 9600,
+      "framing": "single_byte",
+      "wake_word": "Rana Chan",
+      "wake_timeout_sec": 300
+    },
+    "bluetooth_ai": {
+      "module": "JDY-23 / USB-TTL AI Bridge",
+      "uart": "USART3",
+      "tx": "PB10",
+      "rx": "PB11",
+      "baud": 115200,
+      "framing": "legacy_single_byte_or_ai_binary_frame"
+    },
+    "tick_timer": {
+      "timer": "TIM4",
+      "period_ms": 1,
+      "purpose": "AI bridge millisecond tick, servo interpolation, watchdog"
+    }
+  },
+  "legacy_single_byte_commands": [
+    {
+      "byte": "0x29",
+      "ascii": ")",
+      "phrase": "睡觉",
+      "action_mode": 0,
+      "action": "Action_relaxed_getdowm",
+      "face_mode": 0
+    },
+    {
+      "byte": "0x30",
+      "ascii": "0",
+      "phrase": "蹲下",
+      "action_mode": 1,
+      "action": "Action_sit",
+      "face_mode": 1
+    },
+    {
+      "byte": "0x31",
+      "ascii": "1",
+      "phrase": "站立",
+      "action_mode": 2,
+      "action": "Action_upright",
+      "face_mode": 5
+    },
+    {
+      "byte": "0x32",
+      "ascii": "2",
+      "phrase": "趴下",
+      "action_mode": 3,
+      "action": "Action_getdowm",
+      "face_mode": 1
+    },
+    {
+      "byte": "0x33",
+      "ascii": "3",
+      "phrase": "你喜欢什么",
+      "action_mode": 4,
+      "action": "Action_advance",
+      "face_mode": 2
+    },
+    {
+      "byte": "0x34",
+      "ascii": "4",
+      "phrase": "演出结束",
+      "action_mode": 5,
+      "action": "Action_back",
+      "face_mode": 2
+    },
+    {
+      "byte": "0x35",
+      "ascii": "5",
+      "phrase": "左转（语音词已删除，仍可由蓝牙/AI 触发）",
+      "action_mode": 6,
+      "action": "Action_Lrotation",
+      "face_mode": 2
+    },
+    {
+      "byte": "0x36",
+      "ascii": "6",
+      "phrase": "右转（语音词已删除，仍可由蓝牙/AI 触发）",
+      "action_mode": 7,
+      "action": "Action_Rrotation",
+      "face_mode": 2
+    },
+    {
+      "byte": "0x37",
+      "ascii": "7",
+      "phrase": "摇摆",
+      "action_mode": 8,
+      "action": "Action_Swing",
+      "face_mode": 4
+    },
+    {
+      "byte": "0x38",
+      "ascii": "8",
+      "phrase": "增加移速（语音词已删除，仍可由蓝牙/AI 触发）",
+      "action_mode": null,
+      "action": null,
+      "face_mode": null
+    },
+    {
+      "byte": "0x39",
+      "ascii": "9",
+      "phrase": "摇摆加速（语音词已删除，仍可由蓝牙/AI 触发）",
+      "action_mode": null,
+      "action": null,
+      "face_mode": null
+    },
+    {
+      "byte": "0x40",
+      "ascii": "@",
+      "phrase": "灯来了 / 有抹茶（原「摇尾巴」）",
+      "action_mode": 9,
+      "action": "Action_SwingTail",
+      "face_mode": 1
+    },
+    {
+      "byte": "0x41",
+      "ascii": "A",
+      "phrase": "向前跳（语音词已删除，仍可由蓝牙/AI 触发）",
+      "action_mode": 10,
+      "action": "Action_JumpU",
+      "face_mode": 2
+    },
+    {
+      "byte": "0x42",
+      "ascii": "B",
+      "phrase": "向后跳（语音词已删除，仍可由蓝牙/AI 触发）",
+      "action_mode": 11,
+      "action": "Action_JumpD",
+      "face_mode": 2
+    },
+    {
+      "byte": "0x43",
+      "ascii": "C",
+      "phrase": "你好乐奈",
+      "action_mode": 13,
+      "action": "Action_Hello",
+      "face_mode": 6
+    }
+  ],
+  "ai_binary_protocol": {
+    "version": 1,
+    "request_header": [
+      "0xAA",
+      "0x55"
+    ],
+    "response_header": [
+      "0x55",
+      "0xAA"
+    ],
+    "crc": "crc8_poly_0x07_init_0x00",
+    "max_payload_bytes": 48,
+    "commands": {
+      "PING": "0x01",
+      "GET_STATE": "0x02",
+      "EXEC_ACTION": "0x03",
+      "SET_SERVOS": "0x04",
+      "SET_FACE": "0x05",
+      "OLED_TEXT": "0x06",
+      "SET_CALIBRATION": "0x07",
+      "WATCHDOG_CFG": "0x08",
+      "ESTOP": "0x09",
+      "RESUME": "0x0A"
+    },
+    "status_codes": {
+      "OK": "0x00",
+      "ERR_CRC": "0x01",
+      "ERR_CMD": "0x02",
+      "ERR_ARG": "0x03",
+      "ERR_ESTOP": "0x04",
+      "ERR_LIMIT": "0x05"
+    }
+  },
+  "safety": {
+    "default_watchdog_ms": 5000,
+    "min_leg_tip_clearance_mm": 22.0,
+    "max_combined_step_deg_without_ramp": 160,
+    "min_ramp_ms_for_large_move": 200,
+    "estop_safe_pose": {
+      "fl": 90,
+      "fr": 90,
+      "rl": 90,
+      "rr": 90,
+      "tail": 90
+    }
+  },
+  "cad": {
+    "step_file": "1779162144796820/桌面宠物模型/桌面宠物模型/桌面宠物模型1.9号更新，厚壁检测通过.STEP",
+    "units": "mm",
+    "shell_bbox_mm": {
+      "min": [
+        -50.0,
+        -33.2,
+        -35.0
+      ],
+      "max": [
+        54.5,
+        42.04,
+        35.0
+      ],
+      "size": [
+        104.5,
+        75.23,
+        70.0
+      ]
+    }
+  }
+}

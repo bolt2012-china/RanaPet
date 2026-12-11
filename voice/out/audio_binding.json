@@ -1,0 +1,183 @@
+{
+  "schema": "cleverdog.audio_binding.v1",
+  "platform": "smartpi.cn personalized audio",
+  "flash_budget_bytes": 2097152,
+  "total_bytes": 280524,
+  "near_limit": false,
+  "over_budget": false,
+  "bindings": [
+    {
+      "item_id": 0,
+      "kind": "wake",
+      "phrases": [
+        "拉娜昌"
+      ],
+      "serial_hex": "31",
+      "action_hint": null,
+      "binding_word": "来演出吧",
+      "local_file": "sounds/live_yaru.mp3",
+      "purpose": "reply",
+      "note": "在 smartpi.cn「个性化音频」中用此词条绑定上传的音频，替代 TTS"
+    },
+    {
+      "item_id": 1,
+      "kind": "command",
+      "phrases": [
+        "睡觉"
+      ],
+      "serial_hex": "29",
+      "action_hint": "II",
+      "binding_word": "【配乐_睡觉】",
+      "local_file": "sounds/sleep_short.mp3",
+      "purpose": "music",
+      "note": "语音触发该命令时播放的配乐；若要蓝牙发 0x29 也出声，在 smartpi.cn 串口接收里新增 AA 55 A9 55 AA → 播报此词条",
+      "bt_uart_frame_hex": "AA 55 A9 55 AA"
+    },
+    {
+      "item_id": 4,
+      "kind": "command",
+      "phrases": [
+        "趴下"
+      ],
+      "serial_hex": "32",
+      "action_hint": "FF",
+      "binding_word": "【配乐_趴下】",
+      "local_file": "sounds/boring_woman.mp3",
+      "purpose": "music",
+      "note": "语音触发该命令时播放的配乐；若要蓝牙发 0x32 也出声，在 smartpi.cn 串口接收里新增 AA 55 B2 55 AA → 播报此词条",
+      "bt_uart_frame_hex": "AA 55 B2 55 AA"
+    },
+    {
+      "item_id": 5,
+      "kind": "command",
+      "phrases": [
+        "你喜欢什么"
+      ],
+      "serial_hex": "33",
+      "action_hint": "AA",
+      "binding_word": "【配乐_你喜欢什么】",
+      "local_file": "sounds/matcha_like.mp3",
+      "purpose": "music",
+      "note": "语音触发该命令时播放的配乐；若要蓝牙发 0x33 也出声，在 smartpi.cn 串口接收里新增 AA 55 B3 55 AA → 播报此词条",
+      "bt_uart_frame_hex": "AA 55 B3 55 AA"
+    },
+    {
+      "item_id": 6,
+      "kind": "command",
+      "phrases": [
+        "演出结束"
+      ],
+      "serial_hex": "34",
+      "action_hint": "BB",
+      "binding_word": "【配乐_演出结束】",
+      "local_file": "sounds/byebye.mp3",
+      "purpose": "music",
+      "note": "语音触发该命令时播放的配乐；若要蓝牙发 0x34 也出声，在 smartpi.cn 串口接收里新增 AA 55 B4 55 AA → 播报此词条",
+      "bt_uart_frame_hex": "AA 55 B4 55 AA"
+    },
+    {
+      "item_id": 9,
+      "kind": "command",
+      "phrases": [
+        "摇摆"
+      ],
+      "serial_hex": "37",
+      "action_hint": "EE",
+      "binding_word": "【配乐_摇摆】",
+      "local_file": "sounds/haruhikage.mp3",
+      "purpose": "music",
+      "note": "语音触发该命令时播放的配乐；若要蓝牙发 0x37 也出声，在 smartpi.cn 串口接收里新增 AA 55 B7 55 AA → 播报此词条",
+      "bt_uart_frame_hex": "AA 55 B7 55 AA"
+    },
+    {
+      "item_id": 15,
+      "kind": "command",
+      "phrases": [
+        "你好乐奈"
+      ],
+      "serial_hex": "43",
+      "action_hint": "DDD",
+      "binding_word": "你好啊",
+      "local_file": "sounds/funny_woman.mp3",
+      "purpose": "reply",
+      "note": "在 smartpi.cn「个性化音频」中用此词条绑定上传的音频，替代 TTS；若要蓝牙发 0x43 也出声，在 smartpi.cn 串口接收里新增 AA 55 C3 55 AA → 播报此词条",
+      "bt_uart_frame_hex": "AA 55 C3 55 AA"
+    },
+    {
+      "item_id": 16,
+      "kind": "command",
+      "phrases": [
+        "喵喵"
+      ],
+      "serial_hex": "47",
+      "action_hint": "CMD01",
+      "binding_word": "喵喵",
+      "local_file": "sounds/miao.mp3",
+      "purpose": "reply",
+      "note": "在 smartpi.cn「个性化音频」中用此词条绑定上传的音频，替代 TTS；若要蓝牙发 0x47 也出声，在 smartpi.cn 串口接收里新增 AA 55 C7 55 AA → 播报此词条",
+      "bt_uart_frame_hex": "AA 55 C7 55 AA"
+    },
+    {
+      "item_id": 17,
+      "kind": "command",
+      "phrases": [
+        "拉娜",
+        "拉纳"
+      ],
+      "serial_hex": "46",
+      "action_hint": "CMD02",
+      "binding_word": "肚子饿了",
+      "local_file": "sounds/hungry.mp3",
+      "purpose": "reply",
+      "note": "在 smartpi.cn「个性化音频」中用此词条绑定上传的音频，替代 TTS；若要蓝牙发 0x46 也出声，在 smartpi.cn 串口接收里新增 AA 55 C6 55 AA → 播报此词条",
+      "bt_uart_frame_hex": "AA 55 C6 55 AA"
+    },
+    {
+      "item_id": 18,
+      "kind": "command",
+      "phrases": [
+        "弹吉他"
+      ],
+      "serial_hex": "45",
+      "action_hint": "CMD03",
+      "binding_word": "【配乐_弹吉他】",
+      "local_file": "sounds/guitar_solo.mp3",
+      "purpose": "music",
+      "note": "语音触发该命令时播放的配乐；若要蓝牙发 0x45 也出声，在 smartpi.cn 串口接收里新增 AA 55 C5 55 AA → 播报此词条",
+      "bt_uart_frame_hex": "AA 55 C5 55 AA"
+    },
+    {
+      "item_id": 19,
+      "kind": "command",
+      "phrases": [
+        "你的名字是什么"
+      ],
+      "serial_hex": "48",
+      "action_hint": "CMD04",
+      "binding_word": "你的名字是什么",
+      "local_file": "sounds/name_call.mp3",
+      "purpose": "reply",
+      "note": "在 smartpi.cn「个性化音频」中用此词条绑定上传的音频，替代 TTS；若要蓝牙发 0x48 也出声，在 smartpi.cn 串口接收里新增 AA 55 C8 55 AA → 播报此词条",
+      "bt_uart_frame_hex": "AA 55 C8 55 AA"
+    },
+    {
+      "item_id": null,
+      "kind": "touch",
+      "phrases": [],
+      "serial_hex": null,
+      "action_hint": null,
+      "binding_word": "吃抹茶糖",
+      "local_file": "sounds/matcha_candy.mp3",
+      "purpose": "touch",
+      "uart_frame_hex": "AA 55 81 55 AA",
+      "note": "触摸由 STM32 PA7 检测后经串口发给 SU-03T；需在 smartpi.cn 新增「串口接收 AA 55 81 55 AA → 播报此词条」的触发项（见 docs/SU03T语音配置与烧录指南.md）"
+    }
+  ],
+  "steps": [
+    "导出 SU-03T JSON 后登录 https://www.smartpi.cn 导入工程",
+    "打开「个性化音频」，按 bindings[].binding_word 上传对应 local_file（mp3/wav）",
+    "若要触摸和蓝牙发字节也出声：在 smartpi.cn「串口配置/行为控制」新增串口接收触发（触摸 AA 55 81 55 AA；蓝牙命令按 bindings[].bt_uart_frame_hex 对应 AA 55 <字节|0x80> 55 AA → 播报对应词条）",
+    "总容量须远小于 2MB；播放中不可被语音打断，请用短音频",
+    "生成 *_update.bin 后放入 voice/firmware/ 并用小扳手烧录"
+  ]
+}

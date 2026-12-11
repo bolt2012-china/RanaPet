@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "ranapet-sim": {
+      "command": "python",
+      "args": ["-m", "ai_mcp.server", "--backend", "http", "--url", "http://127.0.0.1:8765"],
+      "cwd": "/path/to/RanaPet"
+    },
+    "ranapet-hardware": {
+      "command": "python",
+      "args": ["-m", "ai_mcp.server", "--backend", "serial", "--port", "COM5", "--baud", "115200"],
+      "cwd": "/path/to/RanaPet"
+    }
+  }
+}

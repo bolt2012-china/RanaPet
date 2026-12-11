@@ -1,0 +1,5 @@
+pyserial>=3.5
+pillow>=10.0
+pytest>=8.0
+# Optional (only needed when running ai_mcp/server.py):
+# mcp>=1.0

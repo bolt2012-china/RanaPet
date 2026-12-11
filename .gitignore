@@ -1,0 +1,49 @@
+# Python / pytest
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Simulation trace & temp
+sim/last_trace.json
+sim/_manual_media/
+_tmp_frames/
+
+# PlatformIO
+firmware/.pio/
+firmware/.vscode/.browse.c_cpp.db*
+firmware/.vscode/c_cpp_properties.json
+firmware/.vscode/launch.json
+firmware/.vscode/ipch
+
+# Local Windows junction to 参考资料/
+1779162144796820/
+
+# Old Tianwen / Keil5 archive (includes >100MB video exceeding GitHub limit)
+legacy/
+
+# SU-03T extracted flasher, raw source videos & intermediate debug artifacts
+voice/tools/
+voice/sources/
+voice/out/su03t_cleverdog_2*.json
+voice/out/cd_phase*.xlsx
+voice/out/cd_uart_hi.xlsx
+voice/out/cd_uart_play_only.xlsx
+voice/out/cd_uart_test1.xlsx
+voice/cd_uart.xlsx
+voice/语音词配置_cleverdog_uart.xlsx
+voice/firmware/_extract_*/
+voice/firmware/jx_firm_*/
+voice/firmware/*.tar.gz
+voice/firmware/cleverdog_su03t_*.bin
+voice/*.bak
+
+# Local clone / temp
+_ref_CleverVoiceControlDog/
+_manual_extract.md
+_manual_media/
+*.tmp
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store

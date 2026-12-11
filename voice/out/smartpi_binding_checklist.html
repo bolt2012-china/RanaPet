@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>smartpi.cn 绑定对照清单 · CleverDog</title>
+<style>
+  :root { --ink:#1a1a1a; --muted:#555; --line:#ddd; --ok:#0a7; --warn:#c60; }
+  body { font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; margin: 24px; color: var(--ink); max-width: 1100px; }
+  h1 { font-size: 1.4rem; margin: 0 0 8px; }
+  .sub { color: var(--muted); margin-bottom: 20px; }
+  .steps { background: #f7f7f7; padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; }
+  .steps ol { margin: 8px 0 0; padding-left: 22px; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+  th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #f0f0f0; }
+  code { background: #eee; padding: 1px 5px; border-radius: 3px; font-size: 0.88em; }
+  .path { word-break: break-all; }
+  .tag { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 0.75rem; color: #fff; }
+  .tag.reply { background: #36a; }
+  .tag.music { background: #a63; }
+  .tag.touch { background: #6a3; }
+  .tag.wake { background: #636; }
+  button.copy { margin-left: 6px; font-size: 0.75rem; cursor: pointer; }
+  #toast { position: fixed; bottom: 20px; right: 20px; background: #222; color: #fff; padding: 8px 14px; border-radius: 6px; display: none; }
+</style>
+</head>
+<body>
+  <h1>smartpi.cn · CleverDog 音效绑定对照</h1>
+  <p class="sub">打开本页对照操作；路径相对仓库根目录。JSON：<code>voice/out/su03t_cleverdog_latest.json</code></p>
+
+  <div class="steps">
+    <strong>操作顺序</strong>
+    <ol>
+      <li>产品管理 → <b>导入产品</b> → 选 <code>voice/out/su03t_cleverdog_latest.json</code></li>
+      <li>打开导入后的产品 → <b>个性化音频</b> → 按下表 <code>binding_word</code> 上传对应 mp3</li>
+      <li>在产品里找 <b>串口接收 / 行为控制</b>（或 UART1_RX 触发）→ 按下表「串口触发帧」新增触发 → 播报对应词条</li>
+      <li>点 <b>发布 / 生成 SDK 固件</b>，下载带 <code>_update</code> 后缀的 bin，放到 <code>voice/firmware/</code></li>
+      <li>本地：<code>python voice/su03t_flash.py --bin voice/firmware/&lt;文件&gt;_update.bin --port COM20 --launch</code></li>
+    </ol>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>用途</th>
+        <th>绑定词条 binding_word</th>
+        <th>本地音频</th>
+        <th>串口触发帧（蓝牙/触摸也出声）</th>
+      </tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+
+  <div id="toast">已复制</div>
+  <script>
+    const rows = [
+      {n:1, kind:"wake", word:"来演出吧", file:"voice/sounds/live_yaru.mp3", frame:null, note:"唤醒回复（个性化音频）"},
+      {n:2, kind:"music", word:"【配乐_睡觉】", file:"voice/sounds/sleep_short.mp3", frame:"AA 55 29 55 AA"},
+      {n:3, kind:"music", word:"【配乐_趴下】", file:"voice/sounds/boring_woman.mp3", frame:"AA 55 32 55 AA"},
+      {n:4, kind:"music", word:"【配乐_你喜欢什么】", file:"voice/sounds/matcha_like.mp3", frame:"AA 55 33 55 AA"},
+      {n:5, kind:"music", word:"【配乐_演出结束】", file:"voice/sounds/byebye.mp3", frame:"AA 55 34 55 AA"},
+      {n:6, kind:"music", word:"【配乐_摇摆】", file:"voice/sounds/haruhikage.mp3", frame:"AA 55 37 55 AA"},
+      {n:7, kind:"reply", word:"你好啊", file:"voice/sounds/funny_woman.mp3", frame:"AA 55 43 55 AA"},
+      {n:8, kind:"reply", word:"喵喵", file:"voice/sounds/miao.mp3", frame:"AA 55 47 55 AA"},
+      {n:9, kind:"reply", word:"肚子饿了", file:"voice/sounds/hungry.mp3", frame:"AA 55 46 55 AA"},
+      {n:10, kind:"music", word:"【配乐_弹吉他】", file:"voice/sounds/guitar_solo.mp3", frame:"AA 55 45 55 AA"},
+      {n:11, kind:"reply", word:"你的名字是什么", file:"voice/sounds/name_call.mp3", frame:"AA 55 48 55 AA"},
+      {n:12, kind:"touch", word:"吃抹茶糖", file:"voice/sounds/matcha_candy.mp3", frame:"AA 55 01 55 AA", note:"触摸专用；须新建串口接收触发"},
+    ];
+    const kindLabel = {wake:"唤醒", reply:"应答", music:"配乐", touch:"触摸"};
+    function copy(t) {
+      navigator.clipboard.writeText(t).then(() => {
+        const el = document.getElementById("toast");
+        el.style.display = "block";
+        setTimeout(() => el.style.display = "none", 900);
+      });
+    }
+    document.getElementById("rows").innerHTML = rows.map(r => `
+      <tr>
+        <td>${r.n}</td>
+        <td><span class="tag ${r.kind}">${kindLabel[r.kind]||r.kind}</span></td>
+        <td><code>${r.word}</code><button class="copy" onclick='copy(${JSON.stringify(r.word)})'>复制</button></td>
+        <td class="path"><code>${r.file}</code><button class="copy" onclick='copy(${JSON.stringify(r.file)})'>复制</button></td>
+        <td>${r.frame ? `<code>${r.frame}</code><button class="copy" onclick='copy(${JSON.stringify(r.frame)})'>复制</button>` : "—（仅个性化音频）"}${r.note ? `<div style="color:#666;font-size:0.8rem;margin-top:4px">${r.note}</div>` : ""}</td>
+      </tr>`).join("");
+  </script>
+</body>
+</html>

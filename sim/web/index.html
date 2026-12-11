@@ -1,0 +1,2187 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RanaPet 要乐奈桌宠 · 仿真面板</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 system-ui, "Microsoft YaHei", sans-serif; background: #fff; color: #111; }
+  header { padding: 12px 20px; display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
+  header h1 { font-size: 18px; margin: 0; }
+  main { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px; padding: 0 20px 20px; }
+  section { border: 1px solid #8884; border-radius: 10px; padding: 12px 14px; }
+  h2 { font-size: 15px; margin: 0 0 10px; }
+  .row { display: flex; align-items: center; gap: 8px; margin: 6px 0; flex-wrap: wrap; }
+  .motion { display: grid; grid-template-columns: 56px 40px minmax(80px, 1fr) 76px 16px; gap: 6px 8px; align-items: center; margin: 10px 0; }
+  .motion .name { grid-row: 1 / span 3; align-self: center; font-weight: 600; }
+  .row label { min-width: 96px; }
+  input[type=range] { flex: 1; }
+  select, input[type=text], textarea { padding: 4px 6px; }
+  button { padding: 5px 12px; border-radius: 6px; border: 1px solid #8886; cursor: pointer; }
+  button.primary { font-weight: 600; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .chips button { padding: 3px 8px; }
+  .servo-val { min-width: 120px; font-variant-numeric: tabular-nums; }
+  #view3d {
+    position: relative; height: 480px; overflow: hidden;
+    cursor: grab; touch-action: none; border-radius: 8px;
+    background: radial-gradient(ellipse at 50% 58%, #243044 0%, #0c0f14 72%);
+  }
+  #view3d:active { cursor: grabbing; }
+  #glview { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #legTags { position: absolute; inset: 0; pointer-events: none; }
+  .leg-tag {
+    position: absolute; transform: translate(-50%, -50%);
+    font: 700 9px/1 ui-monospace, Consolas, monospace;
+    color: #fff; background: #1e4e86cc; padding: 1px 3px; border-radius: 3px;
+    pointer-events: none; white-space: nowrap;
+  }
+  table { border-collapse: collapse; width: 100%; font-size: 12.5px; color: #111; background: #fff; }
+  td, th { border: 1px solid #ccc; padding: 3px 6px; color: #111; background: #fff; }
+  td input, #log, #cCode, textarea, select, input[type=number] {
+    color: #111; background: #fff;
+  }
+  input.deg { width: 76px; }
+  td input { width: 100%; border: none; font: inherit; padding: 2px; }
+  #log, #cCode { font: 11.5px/1.45 ui-monospace, Consolas, monospace; max-height: 220px; overflow: auto; white-space: pre-wrap; }
+  .pill { padding: 1px 8px; border-radius: 99px; border: 1px solid #8886; font-size: 12.5px; }
+  .ok { color: #2b8a3e; border-color: #2b8a3e66; } .bad { color: #c92a2a; border-color: #c92a2a88; }
+  .warn { color: #b45309; border-color: #b4530966; }
+  button.danger { color: #c92a2a; border-color: #c92a2a; font-weight: 700; background: #fff5f5; }
+  #reply { min-height: 1.4em; font-weight: 600; }
+  .note { color: #678; font-size: 12px; margin: 4px 0 0; }
+  .oled-mod {
+    position: relative;
+    width: min(100%, 560px);
+    background: #1e4e86;
+    border-radius: 3px;
+    padding: 34px 26px 14px 14px;
+    box-shadow: inset 0 0 0 1px #163a66, 0 8px 16px #0003;
+  }
+  .oled-mod .tab {
+    position: absolute; top: 42%; right: -8px; width: 14px; height: 40px;
+    background: #2ec48a; border-radius: 0 2px 2px 0;
+  }
+  .oled-mod .hole {
+    position: absolute; width: 12px; height: 12px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #f2f2f2, #9a9a9a 55%, #4a4a4a);
+    box-shadow: inset 0 0 0 2px #d0d4da;
+  }
+  .oled-mod .silk {
+    position: absolute; left: 16px; right: 28px; top: 8px;
+    font: 11px/1 ui-monospace, Consolas, monospace;
+    color: #e7f0fa; letter-spacing: 2px; text-align: center;
+  }
+  .oled-mod .glass {
+    background: #000; border: 3px solid #0c1b30; line-height: 0;
+  }
+  #paint {
+    width: 100%; height: auto; aspect-ratio: 2 / 1;
+    image-rendering: pixelated; cursor: crosshair; display: block; background: #000;
+    touch-action: none;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>RanaPet 要乐奈桌宠 · 仿真面板</h1>
+  <span class="pill" id="mcu">MCU</span>
+  <span class="pill" id="ctrlMode">模式: action</span>
+  <span class="pill" id="safetyPill">安全间隙</span>
+  <span class="pill" id="cadPill">CAD</span>
+  <span class="pill" id="awake">语音</span>
+  <button class="danger" id="estopBtn">急停 ESTOP</button>
+  <button id="resumeBtn">恢复运行</button>
+  <button class="primary" id="flash">虚拟烧录</button>
+  <button id="reloadProg">刷新程序</button>
+  <button id="replay">场景回放</button>
+  <a class="pill" href="/wiring" style="text-decoration:none;color:inherit">虚拟接线台</a>
+  <span id="flashStatus"></span>
+</header>
+
+<main>
+  <section style="grid-column: 1 / -1">
+    <h2>虚拟小猫</h2>
+    <div id="view3d" role="img" aria-label="可拖动旋转的三维小猫">
+      <canvas id="glview"></canvas><div id="legTags"></div><div id="glMsg" class="note" style="display:none;position:absolute;left:12px;top:12px;color:#fca5a5"></div>
+    </div>
+    <p class="note">按住拖动旋转（上滑露出肚皮、下滑露出后背），滚轮缩放，双击复位。白色外壳来自打印件 STEP；4 个腿舵机卧装在底盘槽（轴沿 ±Z），尾舵机横装在尾面（轴沿 +X，连杆竖立绕 X 轴左右摆），腿和尾巴均采用 SG90 原装单臂连杆。</p>
+    <p class="note" id="servoNote"></p>
+    <div class="row"><label>LED PC13</label><span id="led">?</span></div>
+    <div class="row"><label>当前 Sign</label><span id="sign">?</span></div>
+    <div class="row"><label>语音</label><span id="voiceState">?</span></div>
+    <h2 style="margin-top:14px">电源</h2>
+    <div class="row"><label>主控 5V</label><input type="checkbox" id="logic5v"></div>
+    <div class="row"><label>舵机 5V</label><input type="checkbox" id="servo5v"></div>
+    <h2 style="margin-top:14px">触摸传感器 PA7（外接 TTP223）</h2>
+    <div class="row"><button id="touchBtn" class="primary">👆 摸一下小猫</button><span class="note" id="touchInfo"></span></div>
+    <div class="row">
+      <label style="min-width:auto">回复音效</label>
+      <select id="touchAudio" style="width:130px"></select>
+      <button type="button" id="touchPreview" title="试听" style="padding:1px 6px">▶</button>
+      <label style="min-width:auto">表情</label>
+      <select id="touchFace" style="width:150px"></select>
+    </div>
+    <div class="row"><label>回复词条</label><input type="text" id="touchReply" style="width:120px">
+      <button type="button" id="touchSave">保存触摸设置</button></div>
+    <h2 style="margin-top:14px">按键（当前固件未使用）</h2>
+    <div class="row"><label>PA12</label><input type="checkbox" id="keyPA12"></div>
+  </section>
+
+  <section>
+    <h2>舵机（虚拟手动，不写固件）</h2>
+    <div id="servos"></div>
+    <h2 style="margin-top:14px">尾巴（虚拟手动，不写固件）</h2>
+    <div id="tailCtrl"></div>
+    <div class="row"><label>OLED 当前表情</label><span id="faceText">?</span></div>
+  </section>
+
+  <section>
+    <h2>语音（SU-03T · USART1）</h2>
+    <p class="note">先喊「Rana Chan」唤醒，再说你喜欢什么（前进）、蹲下、你好乐奈（打招呼）。没唤醒时命令不会动。电脑侧只模拟芯片发出的那一个字节。</p>
+    <div id="reply"></div>
+    <div class="chips" id="voiceBtns"></div>
+    <div class="row">
+      <input type="text" id="hearText" placeholder="对小猫说话" style="flex:1">
+      <button id="hearBtn">发送</button>
+    </div>
+    <h2 style="margin-top:14px">蓝牙（JDY-23 · USART3，同一组单字节）</h2>
+    <div class="chips" id="btBtns"></div>
+    <div class="row">
+      <input type="text" id="btHex" placeholder="如 33" style="width:120px">
+      <button id="btBtn">发送</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>动作姿势（写回 PetAction.c）</h2>
+    <p class="note">角度 0–180，90 是站立。右上、右下的镜像只在脉宽公式里，这里填的是源码里的逻辑角。点「保存姿势」改这个函数里的 Servo_Angle 立即数；同一个通道有多处时，勾选才会全部改掉。for 循环只改第一段的起点和边界。再点「刷新程序」才按新代码跑。</p>
+    <div class="row"><label>动作</label><select id="stanceAction"></select>
+      <button class="primary" id="saveStance">保存姿势</button>
+      <button id="previewMotion">预览来回</button></div>
+    <div id="stanceSliders"></div>
+  </section>
+
+  <section style="grid-column: 1 / -1">
+    <h2>1.3 寸蓝色 OLED · 手绘表情</h2>
+    <p class="note">四针、GND 开头。整屏蓝色。画面按江协 <code>OLED_ShowImage</code> 解码：一页 8 个点，最低位是这一页靠上的像素。SH1106 的列偏移 <code>X += 2</code> 在驱动里，图画本身仍是 128×64，第 0 列就是玻璃左边。</p>
+    <div class="row">
+      <label>当前表情</label><select id="paintTarget"></select>
+      <button id="loadFace">载入这张</button>
+      <button id="previewFaceBtn">预览到小猫</button>
+      <button id="penBtn">画笔</button>
+      <button id="eraseBtn">橡皮</button>
+      <button id="clearFace">清空</button>
+      <button id="genC">生成 C</button>
+      <button class="primary" id="writeFace">保存修改</button>
+      <button id="deleteFaceBtn" class="danger" disabled>删除自定义</button>
+    </div>
+    <div class="row" style="padding:6px 8px;background:#f6f8fa;border-radius:6px;margin-bottom:8px;">
+      <label>新建表情</label>
+      <input type="text" id="newFaceName" placeholder="英文名，如 wink / love（自动加 Face_）" style="min-width:240px">
+      <button class="primary" id="createFaceBtn">+ 新建并保存当前画布</button>
+      <span id="faceOpStatus" class="note"></span>
+    </div>
+    <div class="oled-mod">
+      <div class="tab"></div>
+      <div class="hole" style="left:8px;top:8px"></div>
+      <div class="hole" style="right:8px;top:8px"></div>
+      <div class="hole" style="left:8px;bottom:8px"></div>
+      <div class="hole" style="right:8px;bottom:8px"></div>
+      <div class="silk">GND &nbsp; VCC &nbsp; SCL &nbsp; SDA</div>
+      <div class="glass"><canvas id="paint" width="128" height="64"></canvas></div>
+    </div>
+    <textarea id="cCode" readonly style="width:100%;margin-top:8px;min-height:80px" placeholder="点「生成 C」查看可烧录数组"></textarea>
+  </section>
+
+  <section style="grid-column: 1 / -1">
+    <h2>语音词表与 SU-03T 芯片烧录（写回 lexicon.json + 自动同步 STM32 voice_map.h）</h2>
+    <table id="lexTable">
+      <thead><tr>
+        <th style="width:74px">类型</th>
+        <th>词（逗号分隔）</th>
+        <th>回复</th>
+        <th style="width:150px">应答音效</th>
+        <th style="width:150px">动作配乐</th>
+        <th style="width:68px">串口字节</th>
+        <th style="width:155px">动作 Action_Mode</th>
+        <th style="width:165px">表情 Face_Mode</th>
+        <th style="width:54px">操作</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+    <p class="note" style="margin:6px 0 0">应答音效 / 动作配乐引用 <code>voice/sounds/</code> 下的 wav/mp3。仿真点「发送」即时播放；真机需导出后在 smartpi.cn「个性化音频」按绑定词条上传（总容量 &lt; 2MB，短音频）。蓝牙直控不播配乐。</p>
+    <div style="margin-top:10px;padding:8px 10px;background:#f6f8fa;border-radius:6px;">
+      <div class="row">
+        <label style="min-width:86px;font-weight:600">新建语音指令</label>
+        <select id="newVoiceKind" style="width:90px">
+          <option value="command">命令词</option>
+          <option value="wake">唤醒词</option>
+        </select>
+        <input type="text" id="newVoicePhrases" placeholder="口令（逗号分隔），如：比心,卖萌" style="min-width:190px">
+        <input type="text" id="newVoiceReply" placeholder="语音回复，如：喵喵" style="width:130px">
+        <input type="text" id="newVoiceSerial" placeholder="字节(自动)" style="width:78px" title="单字节 ASCII 如 D 或十六进制 0x44；选动作/表情时留空自动分配">
+        <button id="autoSerialBtn" type="button">自动字节</button>
+        <select id="newVoiceSign" style="width:150px"></select>
+        <select id="newVoiceFace" style="width:160px"></select>
+        <button class="primary" id="addVoiceBtn">+ 新建并保存</button>
+        <button id="saveLexBtn">保存表格修改</button>
+      </div>
+      <div class="row" style="margin:2px 0 0"><span id="lexOpStatus" class="note">提示：新建或编辑指令后自动写回 voice/lexicon.json 并同步 firmware/src/voice_map.h，仿真按钮会立即出现；需同步到 SU-03T 芯片时再点下方「导出智能公元 JSON」。</span></div>
+    </div>
+    <div style="margin-top:12px; padding-top:10px; border-top:1px solid #8883;">
+      <div class="row">
+        <label style="min-width:auto"><input type="checkbox" id="su03tSelfStudy" checked> 开启 SU-03T 离线语音自学习（烧录一次后可免电脑口头改唤醒词/命令词）</label>
+        <button class="primary" id="su03tExportBtn">同步 STM32 词表 + 导出智能公元 JSON</button>
+      </div>
+      <div class="row">
+        <label>固件 (*_update.bin)</label>
+        <select id="su03tBinSel" style="min-width:260px"></select>
+        <label style="min-width:64px">COM 口</label>
+        <select id="su03tPortSel" style="min-width:120px"></select>
+        <button id="su03tRefreshBtn">刷新列表</button>
+        <button id="su03tStageBtn">校验并准备烧录配置</button>
+        <button class="primary" id="su03tLaunchBtn">启动小扳手烧录器</button>
+      </div>
+      <p class="note">接线（语音板 H4 下载口）：<b>B7 → USB-TTL RXD</b>、<b>B6 → USB-TTL TXD</b>、<b>GND → GND</b>；<b>5V VCC 先断开</b>，点「烧录」提示等待设备后再插 5V 上电。自定义词表导出 JSON 后上传至 <a href="https://www.smartpi.cn" target="_blank" rel="noreferrer">smartpi.cn</a>；若有自定义音效，按 <code>voice/out/audio_binding.json</code> 在「个性化音频」绑定后生成 <code>*_update.bin</code> 并放入 <code>voice/firmware/</code>。</p>
+      <pre id="su03tStatus" style="font:11.5px/1.45 ui-monospace,Consolas,monospace;background:#f6f8fa;padding:8px;border-radius:6px;margin:6px 0 0;white-space:pre-wrap;"></pre>
+    </div>
+  </section>
+
+  <section style="grid-column: 1 / -1">
+    <h2>AI 数字孪生 &amp; 舵机标定（支持 MCP / HTTP 实时同步）</h2>
+    <div class="row">
+      <label>运动学安全</label><span id="safetyDetail">等待状态...</span>
+    </div>
+    <div class="row">
+      <label>OLED 文字测试</label>
+      <input type="text" id="oledTextInput" value="AI READY" maxlength="24" style="width:180px">
+      <button id="sendOledText">显示文字</button>
+      <button id="clearOledText">切回表情</button>
+      <span class="note" id="aiSyncNote">自动同步：开启（600ms 轮询）</span>
+    </div>
+    <table id="calTable" style="margin-top:8px">
+      <thead><tr><th>通道</th><th>零偏 trim (°)</th><th>最小软限位 (°)</th><th>最大软限位 (°)</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="row" style="margin-top:8px">
+      <button id="applyCalMem">应用标定（仅内存）</button>
+      <button class="primary" id="saveCalDisk">保存到 hardware/calibration.json</button>
+      <span id="calStatus" class="note"></span>
+    </div>
+  </section>
+
+  <section style="grid-column: 1 / -1">
+    <h2>事件</h2>
+    <div id="log"></div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let state = null;
+let playing = false;
+let stanceReady = false;
+let soundCatalog = [];
+let faceReady = false;
+let lexReady = false;
+let tool = 1;
+const pix = Array.from({length: 64}, () => Array(128).fill(0));
+const paintCtx = $("paint").getContext("2d");
+// Logical angle: 90 hangs the foot down, 0 swings it forward.
+// Right-leg mirroring is inside the firmware pulse formula, not here.
+
+async function api(path, payload) {
+  const res = await fetch(path, payload === undefined ? {} : {
+    method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || res.statusText);
+  return data;
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function fmtServo(s) {
+  return s.powered ? `${s.angle}°` : "无舵机电源";
+}
+
+const faceCache = {};
+async function facePng(name) {
+  if (!faceCache[name]) {
+    const res = await api(`/face/${name}`);
+    faceCache[name] = res.png;
+  }
+  return faceCache[name];
+}
+
+function setFace(url) {
+  if (TWIN.faceImg.src !== url) TWIN.faceImg.src = url;
+  else twinPaintFace();
+}
+
+const visAngle = {1: 90, 2: 90, 3: 90, 4: 90, tail: 90};
+let motionToken = 0;
+let activeLoopName = null;
+
+function updateBodyKinematics() { twinInvalidate(); }
+
+function setLegVisual(channel, angle) {
+  const ch = Number(channel);
+  visAngle[ch] = Math.max(0, Math.min(180, Number(angle)));
+  twinInvalidate();
+}
+
+function setTailVisual(angle) {
+  visAngle.tail = Math.max(0, Math.min(180, Number(angle)));
+  twinInvalidate();
+}
+
+function updateServoNote() {
+  if (!state) return;
+  if (!state.servo_5v) {
+    $("servoNote").textContent = "舵机 5V 已断开，脚掌保持当前位置。";
+    return;
+  }
+  const spd = `SpeedDelay=${state.speed_delay ?? 200}ms, SwingDelay=${state.swing_delay ?? 6}ms`;
+  const loopTxt = activeLoopName ? ` · 持续运行 ${activeLoopName}（与实机 while 循环一致）` : "";
+  $("servoNote").textContent = `头在前、尾在后，1左前/2右前/3左后/4右后；90°垂直站立，0°向前摆。${spd}${loopTxt}`;
+}
+
+function drawDog() {
+  for (const s of state.legs) {
+    TWIN.legOn[s.channel] = !!s.powered;
+    if (s.powered) setLegVisual(s.channel, s.angle);
+  }
+  TWIN.tailOn = !!state.tail.powered;
+  if (state.tail.powered) setTailVisual(state.tail.angle);
+  twinInvalidate();
+  updateServoNote();
+}
+
+function stopMotion() {
+  motionToken++;
+  activeLoopName = null;
+  updateServoNote();
+}
+
+function stopWag() { stopMotion(); }
+
+function animWait(ms, token) {
+  if (ms <= 0) return Promise.resolve(token === motionToken);
+  return new Promise((resolve) => {
+    const t0 = performance.now();
+    const tick = (now) => {
+      if (token !== motionToken) { resolve(false); return; }
+      if (now - t0 >= ms) { resolve(true); return; }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+}
+
+function tweenMulti(targets, durationMs, token) {
+  const entries = Object.entries(targets).map(([k, to]) => {
+    const key = k === "tail" ? "tail" : Number(k);
+    const from = visAngle[key] ?? 90;
+    return [key, from, Number(to)];
+  });
+  const apply = (k, v) => { if (k === "tail") setTailVisual(v); else setLegVisual(k, v); };
+  if (durationMs <= 16) {
+    for (const [k, , to] of entries) apply(k, to);
+    return Promise.resolve(token === motionToken);
+  }
+  return new Promise((resolve) => {
+    const t0 = performance.now();
+    const tick = (now) => {
+      if (token !== motionToken) { resolve(false); return; }
+      const p = Math.min(1, (now - t0) / durationMs);
+      for (const [k, from, to] of entries) apply(k, from + (to - from) * p);
+      if (p >= 1) { resolve(true); return; }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+}
+
+async function tweenServo(channel, from, to, steps, gap) {
+  const token = motionToken;
+  if (channel === "tail") setTailVisual(from); else setLegVisual(channel, from);
+  await tweenMulti({[channel]: to}, Math.max(20, steps * gap), token);
+}
+
+function resolveDelayMs(frame) {
+  if (frame.delay_var === "SpeedDelay") return (state?.speed_delay ?? 200) + (frame.delay_add || 0);
+  if (frame.delay_var === "SwingDelay") return (state?.swing_delay ?? 6) + (frame.delay_add || 0);
+  return frame.delay_ms ?? 0;
+}
+
+async function runFrame(frame, token) {
+  if (token !== motionToken) return false;
+  if (frame.kind === "pose") {
+    const totalMs = resolveDelayMs(frame);
+    const targets = frame.set || {};
+    const hasTargets = Object.keys(targets).length > 0;
+    if (hasTargets) {
+      const moveMs = totalMs > 0 ? Math.min(Math.max(totalMs * 0.72, 48), 220) : 110;
+      if (!await tweenMulti(targets, moveMs, token)) return false;
+      const holdMs = Math.max(0, totalMs - moveMs);
+      if (holdMs > 0 && !await animWait(holdMs, token)) return false;
+    } else if (totalMs > 0) {
+      if (!await animWait(totalMs, token)) return false;
+    }
+    return token === motionToken;
+  }
+  if (frame.kind === "sweep") {
+    const stepMs = frame.delay_var === "SwingDelay"
+      ? ((state?.swing_delay ?? 6) + (frame.delay_add || 0))
+      : (frame.step_delay_ms ?? 6);
+    const span = Math.abs(frame.end - frame.start);
+    const totalMs = Math.max(120, span * Math.max(3, stepMs));
+    const startMap = {};
+    const endMap = {};
+    for (const ch of frame.channels || []) {
+      startMap[ch] = frame.start;
+      endMap[ch] = frame.end;
+    }
+    const needLead = Object.entries(startMap).some(([k, v]) => Math.abs((visAngle[k === "tail" ? "tail" : Number(k)] ?? 90) - v) > 4);
+    if (needLead) {
+      if (!await tweenMulti(startMap, 120, token)) return false;
+    }
+    return await tweenMulti(endMap, totalMs, token);
+  }
+  return token === motionToken;
+}
+
+async function playScript(script) {
+  stopMotion();
+  const token = motionToken;
+  if (script.face) {
+    try { setFace(await facePng(script.face)); } catch (err) { /* face still updates on refresh */ }
+    $("faceText").textContent = script.face;
+  }
+  if (!state || !state.servo_5v) return;
+
+  const setupFrames = script.setup_frames || [];
+  const loopFrames = script.loop_frames || [];
+  const postFrames = script.post_frames || [];
+
+  for (const fr of setupFrames) {
+    if (!await runFrame(fr, token)) return;
+  }
+  for (const fr of postFrames) {
+    if (!await runFrame(fr, token)) return;
+  }
+  if (script.loops_forever && loopFrames.length > 0) {
+    activeLoopName = script.action || "loop";
+    updateServoNote();
+    (async () => {
+      while (token === motionToken && state && state.servo_5v) {
+        for (const fr of loopFrames) {
+          if (!await runFrame(fr, token)) return;
+        }
+      }
+    })();
+  }
+}
+
+function explain(r) {
+  const el = $("reply");
+  el.className = r.moved ? "ok" : "bad";
+  if (r.reason === "asleep") {
+    el.textContent = "没动：还没唤醒。先点「Rana Chan」，听到回复后再发动作。";
+  } else if (r.reason === "unknown") {
+    el.textContent = "醒着，但这句话不在词表里，所以没有动作。";
+  } else if (r.reason === "bt") {
+    el.textContent = "这个字节不在 BlueTooth.c 里。";
+  } else if (r.reason === "speed") {
+    el.textContent = "这条只改移速或摇摆速度，不换动作。";
+  } else if (r.reason === "spoken") {
+    const audioHint = r.reply_audio ? `（音效 ${r.reply_audio}）` : "";
+    el.textContent = `回复「${r.reply || ""}」${audioHint}。这条没有串口字节，只出声、不摆腿。`;
+  } else if (r.reason === "power") {
+    el.textContent = "主控 5V 断开，命令被丢掉了。";
+  } else if (r.moved) {
+    const power = state && state.servo_5v ? "" : " 舵机 5V 断开，腿不会摆。";
+    const music = r.action_music ? ` 配乐 ${r.action_music}` : "";
+    el.textContent = `执行 ${r.action}，回复「${r.reply || "无"}」。${power}${music}`;
+  } else if (r.moved === false && r.reason === "unknown" && r.sign === undefined && !r.reply) {
+    el.textContent = "这个字节不在 BlueTooth.c 里。";
+  } else {
+    el.textContent = r.moved ? `执行 ${r.action}` : "这条指令没有让小猫动。";
+  }
+}
+
+function drawPixel(x, y) {
+  paintCtx.fillStyle = pix[y][x] ? "#46aaff" : "#000";
+  paintCtx.fillRect(x, y, 1, 1);
+}
+
+function redrawPaint() {
+  paintCtx.fillStyle = "#000";
+  paintCtx.fillRect(0, 0, 128, 64);
+  for (let y = 0; y < 64; y++) {
+    for (let x = 0; x < 128; x++) if (pix[y][x]) drawPixel(x, y);
+  }
+}
+
+function cell(ev) {
+  const r = $("paint").getBoundingClientRect();
+  return {
+    x: Math.max(0, Math.min(127, Math.floor((ev.clientX - r.left) / r.width * 128))),
+    y: Math.max(0, Math.min(63, Math.floor((ev.clientY - r.top) / r.height * 64))),
+  };
+}
+
+let drawing = false;
+function stamp(ev) {
+  const {x, y} = cell(ev);
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      const xx = x + dx, yy = y + dy;
+      if (xx < 0 || yy < 0 || xx > 127 || yy > 63) continue;
+      if (pix[yy][xx] !== tool) { pix[yy][xx] = tool; drawPixel(xx, yy); }
+    }
+  }
+}
+
+function pixelsToC(name) {
+  const lines = [];
+  for (let page = 0; page < 8; page++) {
+    for (let col = 0; col < 128; col += 16) {
+      const chunk = [];
+      for (let i = 0; i < 16; i++) {
+        let b = 0;
+        for (let bit = 0; bit < 8; bit++) if (pix[page * 8 + bit][col + i]) b |= 1 << bit;
+        chunk.push("0x" + b.toString(16).padStart(2, "0").toUpperCase());
+      }
+      lines.push("\t\t" + chunk.join(",") + ",");
+    }
+  }
+  return `const uint8_t ${name}[] =\n\t{\n${lines.join("\n")}\n\t};`;
+}
+
+let lastVersion = 0;
+let calReady = false;
+
+function renderAiStatus() {
+  const mode = state.control_mode || "action";
+  $("ctrlMode").textContent = "模式: " + mode;
+  $("ctrlMode").className = "pill " + (mode === "estop" ? "bad" : (mode === "direct" ? "ok" : ""));
+
+  const s = state.safety;
+  if (s) {
+    const minClr = Math.min(s.left_clearance_mm ?? 999, s.right_clearance_mm ?? 999);
+    $("safetyPill").textContent = s.ok ? `间隙 ${minClr.toFixed(1)}mm` : "安全告警";
+    $("safetyPill").className = "pill " + (s.ok ? "ok" : "bad");
+    const detail = [
+      `左脚间距=${(s.left_clearance_mm ?? 0).toFixed(1)}mm`,
+      `右脚间距=${(s.right_clearance_mm ?? 0).toFixed(1)}mm`,
+      `看门狗=${state.watchdog_ms || 0}ms`,
+    ];
+    if (s.errors && s.errors.length) detail.push("拦截: " + s.errors.join("; "));
+    if (s.warnings && s.warnings.length) detail.push("提示: " + s.warnings.join("; "));
+    $("safetyDetail").textContent = detail.join(" | ");
+    $("safetyDetail").className = s.ok ? "ok" : "bad";
+  }
+
+  if (state.cad && state.cad.available && state.cad.size_mm) {
+    const [x, y, z] = state.cad.size_mm;
+    $("cadPill").textContent = `CAD ${x.toFixed(1)}×${y.toFixed(1)}×${z.toFixed(1)}mm`;
+  } else {
+    $("cadPill").textContent = "CAD 未加载";
+  }
+
+  TWIN.oledText = (state.oled_text && state.oled_text.text) ? state.oled_text : null;
+  twinPaintFace();
+}
+
+function renderCalibration() {
+  const tbody = $("calTable")?.querySelector("tbody");
+  if (!tbody || !state.calibration || !state.calibration.servos) return;
+  const focused = document.activeElement;
+  if (calReady && focused && tbody.contains(focused)) return;
+  calReady = true;
+  tbody.innerHTML = "";
+  for (const id of ["fl", "fr", "rl", "rr", "tail"]) {
+    const cfg = state.calibration.servos[id];
+    if (!cfg) continue;
+    const tr = document.createElement("tr");
+    tr.dataset.sid = id;
+    tr.innerHTML = `<td><b>${id}</b></td>
+      <td><input type="number" data-k="trim_deg" min="-30" max="30" value="${cfg.trim_deg}"></td>
+      <td><input type="number" data-k="min_deg" min="0" max="179" value="${cfg.min_deg}"></td>
+      <td><input type="number" data-k="max_deg" min="1" max="180" value="${cfg.max_deg}"></td>`;
+    tbody.appendChild(tr);
+  }
+}
+
+async function refresh(fromPoll = false, preserveLoop = false) {
+  const next = await api("/state");
+  if (fromPoll && next.version && next.version === lastVersion) return;
+  if (fromPoll && activeLoopName) stopMotion();
+  state = next;
+  lastVersion = state.version || 0;
+  $("mcu").textContent = state.mcu_on ? "MCU 运行" : "MCU 断电";
+  $("mcu").className = "pill " + (state.mcu_on ? "ok" : "bad");
+  $("awake").textContent = state.awake ? "语音已唤醒" : "语音休眠";
+  $("awake").className = "pill " + (state.awake ? "ok" : "");
+  $("voiceState").textContent = state.awake ? "已唤醒" : "休眠，先说 Rana Chan";
+  $("faceText").textContent = (state.oled_text && state.oled_text.text) ? `文字: ${state.oled_text.text}` : (state.face || "?");
+  if (state.face) {
+    try { setFace(await facePng(state.face)); } catch (err) { /* 脸加载失败也不要挡住腿 */ }
+  }
+  $("led").textContent = state.led ? "亮" : "灭";
+  $("sign").textContent = state.sign;
+  $("logic5v").checked = state.logic_5v;
+  $("servo5v").checked = state.servo_5v;
+  $("keyPA12").checked = state.keys.PA12;
+  if (!preserveLoop) drawDog(); else updateServoNote();
+  renderAiStatus();
+  renderCalibration();
+  renderServos();
+  renderStance();
+  renderFaces();
+  if (!lexReady) await refreshSoundCatalog();
+  renderLexicon();
+  renderVoice();
+  $("log").textContent = state.trace_tail.map(e => JSON.stringify(e)).join("\n");
+}
+
+function renderServos() {
+  const box = $("servos");
+  const tailBox = $("tailCtrl");
+  const focused = document.activeElement;
+  if (focused && (box.contains(focused) || tailBox.contains(focused))) return;
+  box.innerHTML = "";
+  tailBox.innerHTML = "";
+  const add = (parent, label, angle, channel) => {
+    const row = document.createElement("div");
+    row.className = "row";
+    row.innerHTML = `<label>${label}</label>
+      <input type="range" min="0" max="180" value="${angle}">
+      <input class="deg" type="number" min="0" max="180" step="1" value="${angle}">
+      <span>°</span>`;
+    const slider = row.querySelector("input[type=range]");
+    const num = row.querySelector("input.deg");
+    const show = (next) => {
+      const angleN = Math.max(0, Math.min(180, Math.round(+next)));
+      slider.value = angleN;
+      num.value = angleN;
+      if (channel === "tail") setTailVisual(angleN);
+      else setLegVisual(channel, angleN);
+      return angleN;
+    };
+    slider.oninput = () => { stopMotion(); show(slider.value); };
+    num.oninput = () => { stopMotion(); show(num.value); };
+    const commit = async () => {
+      const next = show(num.value);
+      await api("/act", {kind: "servo", channel, angle: next});
+      refresh();
+    };
+    slider.onchange = commit;
+    num.onchange = commit;
+    parent.appendChild(row);
+  };
+  for (const ch of [1, 2, 3, 4]) {
+    const s = state.legs.find(x => x.channel === ch);
+    add(box, `${s.name} ${s.pin}`, s.angle, ch);
+  }
+  add(tailBox, `${state.tail.name} ${state.tail.pin}`, state.tail.angle, "tail");
+}
+
+function renderStance() {
+  if (stanceReady) return;
+  const sel = $("stanceAction");
+  const names = Object.keys(state.actions);
+  sel.innerHTML = names.map(n => `<option>${n}</option>`).join("");
+  const draw = (preview = false) => {
+    const action = state.actions[sel.value];
+    const box = $("stanceSliders");
+    box.innerHTML = "";
+    const legName = (ch) => state.legs.find(s => s.channel === ch).name;
+    for (const ch of [1, 2, 3, 4]) {
+      const count = (action.counts || {})[String(ch)] || 0;
+      if (!count) continue;
+      const angle = action.angles[String(ch)];
+      const row = document.createElement("div");
+      row.className = "row";
+      row.dataset.kind = "angle";
+      row.dataset.channel = String(ch);
+      row.innerHTML = `<label>${legName(ch)}</label>
+        <input type="range" min="0" max="180" value="${angle}">
+        <input class="deg" type="number" min="0" max="180" step="1" value="${angle}">
+        <span>°</span>`;
+      if (count > 1) {
+        row.insertAdjacentHTML("beforeend",
+          `<label><input type="checkbox" data-all>改写这个通道后面的全部立即数（${count} 处）</label>`);
+      }
+      const slider = row.querySelector("input[type=range]");
+      const num = row.querySelector("input.deg");
+      slider.oninput = () => { stopMotion(); num.value = slider.value; setLegVisual(ch, +slider.value); };
+      num.oninput = () => { stopMotion(); slider.value = num.value; setLegVisual(ch, +num.value); };
+      if (preview) setLegVisual(ch, angle);
+      box.appendChild(row);
+    }
+    const seen = new Set();
+    for (const ch of [1, 2, 3, 4]) {
+      const loop = (action.loops || {})[String(ch)];
+      if (!loop) continue;
+      const key = `${loop.start}-${loop.end}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const channels = [1, 2, 3, 4].filter(n => {
+        const other = (action.loops || {})[String(n)];
+        return other && other.start === loop.start && other.end === loop.end;
+      });
+      const row = document.createElement("div");
+      row.className = "row";
+      row.dataset.kind = "loop";
+      row.dataset.channel = String(channels[0]);
+      row.innerHTML = `<label>${channels.map(legName).join(" ")} 来回</label>
+        <input data-bound="start" type="number" min="0" max="180" value="${loop.start}">
+        <span>到</span>
+        <input data-bound="end" type="number" min="0" max="180" value="${loop.end}">`;
+      box.appendChild(row);
+    }
+    const tail = action.tail || {start: 90, end: 90};
+    const row = document.createElement("div");
+    row.className = "row";
+    row.dataset.kind = "tail";
+    row.innerHTML = `<label>摇尾巴</label>
+      <input type="range" min="0" max="180" data-bound="start" value="${tail.start}">
+      <input class="deg" data-bound="start" type="number" min="0" max="180" value="${tail.start}">
+      <span>到</span>
+      <input type="range" min="0" max="180" data-bound="end" value="${tail.end}">
+      <input class="deg" data-bound="end" type="number" min="0" max="180" value="${tail.end}">
+      <span>°</span>`;
+    const bindTail = (bound) => {
+      const range = row.querySelector(`input[type=range][data-bound=${bound}]`);
+      const num = row.querySelector(`input.deg[data-bound=${bound}]`);
+      const show = (value) => {
+        const angle = Math.max(0, Math.min(180, Math.round(+value)));
+        range.value = angle;
+        num.value = angle;
+        stopWag();
+        setTailVisual(angle);
+      };
+      range.oninput = () => show(range.value);
+      num.oninput = () => show(num.value);
+    };
+    bindTail("start");
+    bindTail("end");
+    if (preview && !activeLoopName) setTailVisual(tail.start);
+    box.appendChild(row);
+    const note = document.createElement("p");
+    note.className = "note";
+    note.textContent = action.face
+      ? `这条命令的表情是 ${action.face}，由 BlueTooth.c 的 Face_Mode 决定。`
+      : "这个函数没有对应的串口字节。";
+    box.appendChild(note);
+  };
+  sel.onchange = () => { stopMotion(); draw(true); };
+  draw(false);
+  stanceReady = true;
+}
+
+const ACTION_LABELS = {
+  0: "0 睡觉 (relaxed)",
+  1: "1 坐下 (sit)",
+  2: "2 站立 (upright)",
+  3: "3 趴下 (getdowm)",
+  4: "4 前进 (advance)",
+  5: "5 后退 (back)",
+  6: "6 左转 (Lrotation)",
+  7: "7 右转 (Rrotation)",
+  8: "8 摇摆 (Swing)",
+  9: "9 摇尾巴 (SwingTail)",
+  10: "10 向前跳 (JumpU)",
+  11: "11 向后跳 (JumpD)",
+  12: "12 站立2 (upright2)",
+  13: "13 打招呼 (Hello)",
+  14: "14 弹吉他 (Guitar)",
+};
+
+function faceCatalog() {
+  if (state && Array.isArray(state.face_catalog) && state.face_catalog.length) {
+    return state.face_catalog;
+  }
+  return (state?.faces || []).map((name, idx) => ({mode: idx, name, builtin: idx <= 6}));
+}
+
+function actionOptionsHtml(selected) {
+  const sel = selected === null || selected === undefined || selected === "" ? "" : String(selected);
+  let out = `<option value=""${sel === "" ? " selected" : ""}>无动作（仅换表情/回复）</option>`;
+  for (const [k, label] of Object.entries(ACTION_LABELS)) {
+    out += `<option value="${k}"${sel === k ? " selected" : ""}>${label}</option>`;
+  }
+  return out;
+}
+
+function faceOptionsHtml(selected) {
+  const sel = selected === null || selected === undefined || selected === "" ? "" : String(selected);
+  let out = `<option value=""${sel === "" ? " selected" : ""}>默认（跟随动作）</option>`;
+  for (const f of faceCatalog()) {
+    const tag = f.builtin ? "" : " [自定义]";
+    out += `<option value="${f.mode}"${sel === String(f.mode) ? " selected" : ""}>#${f.mode} ${f.name}${tag}</option>`;
+  }
+  return out;
+}
+
+function serialToHex2(raw) {
+  if (!raw) return "";
+  const s = String(raw).trim();
+  if (/^0x[0-9a-fA-F]{1,2}$/.test(s)) return parseInt(s, 16).toString(16).toUpperCase().padStart(2, "0");
+  if (/^[0-9a-fA-F]{2}$/.test(s)) return s.toUpperCase();
+  return s.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0");
+}
+
+function nextFreeSerialChar() {
+  const used = new Set();
+  for (const item of (state?.lexicon?.items || [])) {
+    if (item.serial) used.add(serialToHex2(item.serial));
+  }
+  // Safe printable ASCII bytes not conflicting with 0x29..0x43 or 0xAA/0x55
+  const pool = "DEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+  for (const ch of pool) {
+    const h = ch.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0");
+    if (!used.has(h)) return ch;
+  }
+  return "D";
+}
+
+function updateDeleteFaceBtn() {
+  const name = $("paintTarget").value;
+  const entry = faceCatalog().find(f => f.name === name);
+  $("deleteFaceBtn").disabled = !entry || entry.builtin;
+}
+
+function renderFaces() {
+  if (faceReady) return;
+  const sel = $("paintTarget");
+  const prev = sel.value;
+  const cat = faceCatalog();
+  sel.innerHTML = cat.map(f => {
+    const tag = f.builtin ? `#${f.mode}` : `#${f.mode} 自定义`;
+    return `<option value="${f.name}">${f.name} (${tag})</option>`;
+  }).join("");
+  if (prev && cat.some(f => f.name === prev)) sel.value = prev;
+  updateDeleteFaceBtn();
+  $("newVoiceSign").innerHTML = actionOptionsHtml("");
+  $("newVoiceFace").innerHTML = faceOptionsHtml("");
+  faceReady = true;
+}
+
+function escAttr(s) {
+  return String(s ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+}
+
+function soundOptionsHtml(selected) {
+  const opts = [`<option value="">（无）</option>`];
+  for (const s of (soundCatalog || [])) {
+    const sel = s.ref === selected ? " selected" : "";
+    const hint = (s.oversize_hint ? " !" : "") + (s.silent ? " (无声)" : "");
+    opts.push(`<option value="${escAttr(s.ref)}"${sel}>${escAttr(s.name)}${hint}</option>`);
+  }
+  if (selected && !(soundCatalog || []).some(s => s.ref === selected)) {
+    opts.push(`<option value="${escAttr(selected)}" selected>${escAttr(selected)} (缺失)</option>`);
+  }
+  return opts.join("");
+}
+
+function audioCellHtml(i, field, value) {
+  return `<div style="display:flex;gap:2px;align-items:center;flex-wrap:wrap">
+    <select data-i="${i}" data-f="${field}" style="width:108px">${soundOptionsHtml(value || "")}</select>
+    <button type="button" data-preview="${field}" data-i="${i}" title="试听" style="padding:1px 5px;font-size:11px">▶</button>
+    <label style="font-size:11px;cursor:pointer;margin:0" title="上传 wav/mp3">
+      ⬆<input type="file" accept=".wav,.mp3,audio/wav,audio/mpeg" data-upload="${field}" data-i="${i}" hidden>
+    </label>
+  </div>`;
+}
+
+function renderLexicon() {
+  if (lexReady) return;
+  const body = $("lexTable").querySelector("tbody");
+  body.innerHTML = "";
+  state.lexicon.items.forEach((item, i) => {
+    const tr = document.createElement("tr");
+    tr.dataset.i = String(i);
+    const delBtn = item.kind === "wake"
+      ? `<span class="note">保留</span>`
+      : `<button type="button" class="danger" data-del="${i}" style="padding:2px 6px;font-size:11px">删除</button>`;
+    tr.innerHTML = `<td><select data-i="${i}" data-f="kind" style="width:70px">
+        <option value="wake"${item.kind === "wake" ? " selected" : ""}>wake</option>
+        <option value="command"${item.kind !== "wake" ? " selected" : ""}>command</option>
+      </select></td>
+      <td><input data-i="${i}" data-f="phrases" value="${escAttr((item.phrases || []).join(","))}"></td>
+      <td><input data-i="${i}" data-f="reply" value="${escAttr(item.reply || "")}"></td>
+      <td>${audioCellHtml(i, "reply_audio", item.reply_audio)}</td>
+      <td>${audioCellHtml(i, "action_music", item.action_music)}</td>
+      <td><input data-i="${i}" data-f="serial" value="${escAttr(item.serial ?? "")}" style="width:54px"></td>
+      <td><select data-i="${i}" data-f="sign" style="width:148px">${actionOptionsHtml(item.sign)}</select></td>
+      <td><select data-i="${i}" data-f="face_mode" style="width:158px">${faceOptionsHtml(item.face_mode)}</select></td>
+      <td style="text-align:center">${delBtn}</td>`;
+    body.appendChild(tr);
+  });
+  body.querySelectorAll("button[data-del]").forEach(btn => {
+    btn.onclick = async () => {
+      const idx = +btn.dataset.del;
+      const lex = collectLexiconFromTable();
+      lex.items.splice(idx, 1);
+      await saveLexiconDoc(lex, "已删除语音指令并同步词表。");
+    };
+  });
+  body.querySelectorAll("button[data-preview]").forEach(btn => {
+    btn.onclick = () => {
+      const i = +btn.dataset.i;
+      const field = btn.dataset.preview;
+      const sel = body.querySelector(`select[data-i="${i}"][data-f="${field}"]`);
+      const ref = sel && sel.value;
+      if (!ref) return;
+      playAudioRef(ref);
+    };
+  });
+  body.querySelectorAll("input[data-upload]").forEach(inp => {
+    inp.onchange = async () => {
+      const file = inp.files && inp.files[0];
+      if (!file) return;
+      try {
+        const ref = await uploadSoundFile(file);
+        const i = +inp.dataset.i;
+        const field = inp.dataset.upload;
+        const sel = body.querySelector(`select[data-i="${i}"][data-f="${field}"]`);
+        if (sel) {
+          if (![...sel.options].some(o => o.value === ref)) {
+            sel.add(new Option(ref.split("/").pop(), ref, true, true));
+          } else {
+            sel.value = ref;
+          }
+        }
+        await saveLexiconDoc(collectLexiconFromTable(), `已上传 ${file.name} 并赋给词条`);
+      } catch (err) {
+        $("lexOpStatus").textContent = "上传音效失败: " + err.message;
+        $("lexOpStatus").className = "note bad";
+      }
+      inp.value = "";
+    };
+  });
+  renderTouch();
+  lexReady = true;
+}
+
+function renderTouch() {
+  const t = (state.lexicon && state.lexicon.touch) || {};
+  $("touchAudio").innerHTML = soundOptionsHtml(t.reply_audio || "");
+  $("touchFace").innerHTML = faceOptionsHtml(t.face_mode);
+  $("touchReply").value = t.reply || "";
+  $("touchInfo").textContent = state.lexicon.touch
+    ? `PA7 上升沿 → 表情 + 串口 ${t.uart_frame || "AA 55 81 55 AA"} → SU-03T 播放`
+    : "词表里没有 touch 配置";
+}
+
+function collectLexiconFromTable() {
+  const lexicon = JSON.parse(JSON.stringify(state.lexicon));
+  const rows = $("lexTable").querySelectorAll("tbody tr");
+  rows.forEach((tr) => {
+    const i = +tr.dataset.i;
+    const item = lexicon.items[i];
+    if (!item) return;
+    tr.querySelectorAll("[data-f]").forEach(el => {
+      const f = el.dataset.f;
+      if (f === "kind") item.kind = el.value;
+      else if (f === "phrases") item.phrases = el.value.split(/[,，]/).map(s => s.trim()).filter(Boolean);
+      else if (f === "reply") item.reply = el.value;
+      else if (f === "reply_audio") {
+        if (el.value) item.reply_audio = el.value;
+        else delete item.reply_audio;
+      }
+      else if (f === "action_music") {
+        if (el.value) item.action_music = el.value;
+        else delete item.action_music;
+      }
+      else if (f === "serial") item.serial = el.value.trim() || null;
+      else if (f === "sign") item.sign = el.value === "" ? null : +el.value;
+      else if (f === "face_mode") {
+        if (el.value === "") delete item.face_mode;
+        else item.face_mode = +el.value;
+      }
+    });
+  });
+  if (lexicon.touch) {
+    const audio = $("touchAudio").value;
+    if (audio) lexicon.touch.reply_audio = audio; else delete lexicon.touch.reply_audio;
+    const face = $("touchFace").value;
+    if (face === "") delete lexicon.touch.face_mode; else lexicon.touch.face_mode = +face;
+    lexicon.touch.reply = $("touchReply").value;
+  }
+  return lexicon;
+}
+
+async function saveLexiconDoc(lexicon, okMsg) {
+  try {
+    const res = await api("/virtual_flash", {lexicon});
+    const msg = (okMsg || "已写回词表") + " [" + res.changed.join(", ") + "]";
+    $("flashStatus").textContent = msg;
+    $("flashStatus").className = "ok";
+    $("lexOpStatus").textContent = msg;
+    $("lexOpStatus").className = "note ok";
+    stanceReady = faceReady = lexReady = false;
+    $("voiceBtns").innerHTML = "";
+    $("btBtns").innerHTML = "";
+    await refresh();
+    await refreshSu03tStatus();
+  } catch (err) {
+    const msg = "保存词表失败: " + err.message;
+    $("flashStatus").textContent = msg;
+    $("flashStatus").className = "bad";
+    $("lexOpStatus").textContent = msg;
+    $("lexOpStatus").className = "note bad";
+  }
+}
+
+function renderVoice() {
+  const box = $("voiceBtns");
+  if (!box.childElementCount) {
+    for (const item of state.lexicon.items) {
+      // Sim-only Latin phrase (e.g. "Rana Chan") wins for the button; the chip gets phrases[0].
+      const phrase = (item.sim_phrases && item.sim_phrases[0]) || item.phrases[0];
+      if (!phrase) continue;
+      const b = document.createElement("button");
+      b.textContent = phrase;
+      b.onclick = () => { $("hearText").value = phrase; sendHear(); };
+      box.appendChild(b);
+    }
+  }
+  const bt = $("btBtns");
+  if (!bt.childElementCount) {
+    for (const item of state.lexicon.items) {
+      if (!item.serial) continue;
+      const hex = serialToHex2(item.serial);
+      const b = document.createElement("button");
+      b.textContent = `${item.phrases[0]} ${hex}`;
+      b.onclick = () => { $("btHex").value = hex; sendBt(); };
+      bt.appendChild(b);
+    }
+  }
+}
+
+let _audioChain = Promise.resolve();
+
+function playAudioRef(ref) {
+  if (!ref) return Promise.resolve();
+  const url = "/voice/sounds/" + encodeURIComponent(String(ref).split("/").pop());
+  const audio = new Audio(url);
+  const p = new Promise((resolve) => {
+    audio.onended = () => resolve();
+    audio.onerror = () => resolve();
+    audio.play().catch(() => resolve());
+  });
+  _audioChain = _audioChain.then(() => p);
+  return p;
+}
+
+async function playHearAudio(r) {
+  // reply_audio then action_music (sim mirrors SU-03T voice-path ordering)
+  if (r.reply_audio) await playAudioRef(r.reply_audio);
+  if (r.action_music) await playAudioRef(r.action_music);
+}
+
+async function uploadSoundFile(file) {
+  const buf = await file.arrayBuffer();
+  const bytes = new Uint8Array(buf);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  const data_b64 = btoa(bin);
+  const res = await api("/voice/sounds/upload", {filename: file.name, data_b64});
+  await refreshSoundCatalog();
+  return res.ref;
+}
+
+async function refreshSoundCatalog() {
+  try {
+    const res = await fetch("/voice/sounds").then(r => r.json());
+    soundCatalog = res.sounds || [];
+  } catch (_) {
+    soundCatalog = [];
+  }
+}
+
+async function sendHear() {
+  const text = $("hearText").value.trim();
+  if (!text) return;
+  try {
+    const r = await api("/act", {kind: "hear", text});
+    explain(r);
+    // Sound and motion start together (the chip plays audio while the legs move).
+    // Previously the motion waited for the whole clip to finish.
+    playHearAudio(r);
+    const motion = r.script ? playScript(r.script) : null;
+    await refresh(false, Boolean(r.script || r.reason === "speed"));
+    if (motion) await motion;
+  } catch (err) {
+    $("reply").textContent = "发送失败：" + err.message;
+    $("reply").className = "bad";
+  }
+}
+
+async function sendTouch() {
+  try {
+    const r = await api("/act", {kind: "touch"});
+    const el = $("reply");
+    if (r.touched) {
+      el.className = "ok";
+      el.textContent = `被摸了：表情换成 ${r.face}，串口发 ${r.uart_frame}，播放「${r.reply || ""}」${r.reply_audio ? "（" + r.reply_audio + "）" : ""}。`;
+      await playHearAudio(r);
+    } else {
+      el.className = "bad";
+      const why = {cooldown: "冷却中（防连续触发）", mcu_off: "主控 5V 断开，没反应", disabled: "词表没有 touch 配置"}[r.reason] || r.reason;
+      el.textContent = "没反应：" + why;
+    }
+    await refresh(false, false);
+  } catch (err) {
+    $("reply").textContent = "触摸失败：" + err.message;
+    $("reply").className = "bad";
+  }
+}
+
+async function sendBt() {
+  try {
+    const r = await api("/act", {kind: "bluetooth", hex: $("btHex").value});
+    explain(r);
+    playHearAudio(r);
+    const keepLoop = Boolean(r.script) || (r.reason === "bt" && activeLoopName);
+    await refresh(false, keepLoop);
+    if (r.script) await playScript(r.script);
+  } catch (err) {
+    $("reply").textContent = "发送失败：" + err.message;
+    $("reply").className = "bad";
+  }
+}
+
+$("hearBtn").onclick = sendHear;
+$("hearText").addEventListener("keydown", e => { if (e.key === "Enter") sendHear(); });
+$("btBtn").onclick = sendBt;
+$("logic5v").onchange = async (e) => { await api("/act", {kind: "power", rail: "logic", on: e.target.checked}); refresh(); };
+$("servo5v").onchange = async (e) => { await api("/act", {kind: "power", rail: "servo", on: e.target.checked}); refresh(); };
+$("touchBtn").onclick = sendTouch;
+$("touchPreview").onclick = () => { const ref = $("touchAudio").value; if (ref) playAudioRef(ref); };
+$("touchSave").onclick = () => saveLexiconDoc(collectLexiconFromTable(), "已保存触摸设置并同步词表");
+$("keyPA12").onchange = async (e) => { await api("/act", {kind: "key", pin: "PA12", pressed: e.target.checked}); refresh(); };
+
+function poseFromUi() {
+  const spec = {angles: {}, replace_all: [], loops: {}};
+  for (const row of $("stanceSliders").querySelectorAll("[data-kind=angle]")) {
+    spec.angles[row.dataset.channel] = Math.max(0, Math.min(180, Math.round(+row.querySelector("input.deg").value)));
+    if (row.querySelector("[data-all]")?.checked) spec.replace_all.push(row.dataset.channel);
+  }
+  for (const row of $("stanceSliders").querySelectorAll("[data-kind=loop]")) {
+    spec.loops[row.dataset.channel] = {
+      start: Math.max(0, Math.min(180, Math.round(+row.querySelector("[data-bound=start]").value))),
+      end: Math.max(0, Math.min(180, Math.round(+row.querySelector("[data-bound=end]").value))),
+    };
+  }
+  const tail = $("stanceSliders").querySelector("[data-kind=tail]");
+  if (tail) {
+    spec.tail = {
+      start: Math.max(0, Math.min(180, Math.round(+tail.querySelector("[data-bound=start]").value))),
+      end: Math.max(0, Math.min(180, Math.round(+tail.querySelector("[data-bound=end]").value))),
+    };
+  }
+  return spec;
+}
+
+async function previewMotions() {
+  if (playing) return;
+  playing = true;
+  try {
+    const spec = poseFromUi();
+    for (const [ch, angle] of Object.entries(spec.angles)) setLegVisual(+ch, angle);
+    for (const [ch, bounds] of Object.entries(spec.loops)) {
+      await tweenServo(+ch, bounds.start, bounds.end, 6, 16);
+    }
+    if (spec.tail && spec.tail.start !== spec.tail.end) {
+      stopWag();
+      await tweenServo("tail", spec.tail.start, spec.tail.end, 12, 22);
+      await tweenServo("tail", spec.tail.end, spec.tail.start, 12, 22);
+    } else if (spec.tail) {
+      stopWag();
+      setTailVisual(spec.tail.start);
+    }
+  } finally {
+    playing = false;
+  }
+}
+
+$("saveStance").onclick = async () => {
+  const action = $("stanceAction").value;
+  const spec = poseFromUi();
+  try {
+    const res = await api("/virtual_flash", {poses: {[action]: spec}, reload: false});
+    $("flashStatus").textContent = `已写入 ${action}：` + res.changed.join(", ") + "。点「刷新程序」后仿真才按新代码跑。";
+    $("flashStatus").className = "ok";
+  } catch (err) {
+    $("flashStatus").textContent = "保存失败: " + err.message;
+    $("flashStatus").className = "bad";
+  }
+};
+
+$("previewMotion").onclick = () => previewMotions();
+
+$("reloadProg").onclick = async () => {
+  try {
+    await api("/reload", {});
+    for (const k of Object.keys(faceCache)) delete faceCache[k];
+    stanceReady = faceReady = lexReady = false;
+    $("voiceBtns").innerHTML = "";
+    $("btBtns").innerHTML = "";
+    $("flashStatus").textContent = "已按当前 PetAction.c 和词表重新加载。";
+    $("flashStatus").className = "ok";
+    await refresh();
+  } catch (err) {
+    $("flashStatus").textContent = "刷新失败: " + err.message;
+    $("flashStatus").className = "bad";
+  }
+};
+
+$("flash").onclick = () => saveLexiconDoc(collectLexiconFromTable(), "已虚拟烧录并同步词表");
+$("saveLexBtn").onclick = () => saveLexiconDoc(collectLexiconFromTable(), "已保存词表并同步仿真与 STM32");
+$("autoSerialBtn").onclick = () => { $("newVoiceSerial").value = nextFreeSerialChar(); };
+$("addVoiceBtn").onclick = async () => {
+  const kind = $("newVoiceKind").value;
+  const phrases = $("newVoicePhrases").value.split(/[,，]/).map(s => s.trim()).filter(Boolean);
+  if (!phrases.length) {
+    $("lexOpStatus").textContent = "请先输入语音口令（例如：比心,卖萌）";
+    $("lexOpStatus").className = "note bad";
+    return;
+  }
+  const reply = $("newVoiceReply").value.trim();
+  const signRaw = $("newVoiceSign").value;
+  const faceRaw = $("newVoiceFace").value;
+  let serial = $("newVoiceSerial").value.trim() || null;
+  if (kind === "command" && !serial && (signRaw !== "" || faceRaw !== "")) {
+    serial = nextFreeSerialChar();
+  }
+  const lex = collectLexiconFromTable();
+  const maxId = lex.items.reduce((m, it) => Math.max(m, Number(it.id) || 0), 0);
+  const newItem = {
+    id: maxId + 1,
+    kind,
+    phrases,
+    reply,
+    serial: kind === "wake" ? null : serial,
+    sign: (kind === "wake" || signRaw === "") ? null : +signRaw,
+  };
+  if (kind === "command" && faceRaw !== "") {
+    newItem.face_mode = +faceRaw;
+  }
+  lex.items.push(newItem);
+  await saveLexiconDoc(lex, `已新建语音指令「${phrases[0]}」${newItem.serial ? " (字节 " + newItem.serial + "/0x" + serialToHex2(newItem.serial) + ")" : ""}`);
+  $("newVoicePhrases").value = "";
+  $("newVoiceReply").value = "";
+  $("newVoiceSerial").value = "";
+};
+
+$("replay").onclick = async () => {
+  const res = await api("/replay", {});
+  $("flashStatus").textContent = res.ok ? `回放通过（${res.events} 事件）` : "不变量失败: " + res.failures.join("; ");
+  $("flashStatus").className = res.ok ? "ok" : "bad";
+  refresh();
+};
+
+const paint = $("paint");
+paint.addEventListener("pointerdown", e => { drawing = true; paint.setPointerCapture(e.pointerId); stamp(e); });
+paint.addEventListener("pointermove", e => { if (drawing) stamp(e); });
+paint.addEventListener("pointerup", () => { drawing = false; setFace(paint.toDataURL("image/png")); });
+paint.addEventListener("contextmenu", e => e.preventDefault());
+$("penBtn").onclick = () => { tool = 1; };
+$("eraseBtn").onclick = () => { tool = 0; };
+$("clearFace").onclick = () => { for (const row of pix) row.fill(0); redrawPaint(); setFace(paint.toDataURL("image/png")); };
+$("genC").onclick = () => { $("cCode").value = pixelsToC($("paintTarget").value); };
+$("loadFace").onclick = async () => {
+  const name = $("paintTarget").value;
+  const res = await api(`/face/${name}`);
+  res.pixels.forEach((row, y) => row.forEach((v, x) => { pix[y][x] = v; }));
+  redrawPaint();
+  faceCache[name] = res.png;
+  setFace(res.png);
+};
+$("paintTarget").onchange = () => updateDeleteFaceBtn();
+$("previewFaceBtn").onclick = async () => {
+  const name = $("paintTarget").value;
+  if (!name) return;
+  try {
+    await api("/act", {kind: "face", face: name});
+    delete faceCache[name];
+    await refresh();
+    $("faceOpStatus").textContent = `已在 3D 小猫屏幕显示 ${name}`;
+    $("faceOpStatus").className = "note ok";
+  } catch (err) {
+    $("faceOpStatus").textContent = "预览失败: " + err.message;
+    $("faceOpStatus").className = "note bad";
+  }
+};
+$("writeFace").onclick = async () => {
+  const name = $("paintTarget").value;
+  const pixels = pix.map(row => row.slice());
+  try {
+    const res = await api("/oled", {name, pixels});
+    delete faceCache[name];
+    $("cCode").value = res.c;
+    const entry = faceCatalog().find(f => f.name === name);
+    const dst = (entry && !entry.builtin) ? "custom_faces.json + custom_faces.h" : "OLED_Data.c";
+    $("faceOpStatus").textContent = `已保存 ${name}（1024 字节 → ${dst}）`;
+    $("faceOpStatus").className = "note ok";
+    $("flashStatus").textContent = $("faceOpStatus").textContent;
+    $("flashStatus").className = "ok";
+    await refresh();
+  } catch (err) {
+    $("faceOpStatus").textContent = "保存失败: " + err.message;
+    $("faceOpStatus").className = "note bad";
+  }
+};
+$("createFaceBtn").onclick = async () => {
+  const rawName = $("newFaceName").value.trim();
+  if (!rawName) {
+    $("faceOpStatus").textContent = "请先输入新表情英文名（例如 wink 或 love）";
+    $("faceOpStatus").className = "note bad";
+    return;
+  }
+  const pixels = pix.map(row => row.slice());
+  try {
+    const res = await api("/oled/create", {name: rawName, pixels});
+    delete faceCache[res.name];
+    $("cCode").value = res.c;
+    $("newFaceName").value = "";
+    faceReady = false;
+    lexReady = false;
+    await refresh();
+    $("paintTarget").value = res.name;
+    updateDeleteFaceBtn();
+    await api("/act", {kind: "face", face: res.name});
+    await refresh();
+    $("faceOpStatus").textContent = `已新建表情 ${res.name} (Face_Mode=#${res.mode})，已同步 firmware/src/custom_faces.h 并预览到小猫屏幕！`;
+    $("faceOpStatus").className = "note ok";
+    $("flashStatus").textContent = $("faceOpStatus").textContent;
+    $("flashStatus").className = "ok";
+  } catch (err) {
+    $("faceOpStatus").textContent = "新建失败: " + err.message;
+    $("faceOpStatus").className = "note bad";
+  }
+};
+$("deleteFaceBtn").onclick = async () => {
+  const name = $("paintTarget").value;
+  if (!name) return;
+  try {
+    await api("/oled/delete", {name});
+    delete faceCache[name];
+    faceReady = false;
+    lexReady = false;
+    await refresh();
+    $("faceOpStatus").textContent = `已删除自定义表情 ${name} 并同步 custom_faces.h`;
+    $("faceOpStatus").className = "note ok";
+  } catch (err) {
+    $("faceOpStatus").textContent = "删除失败: " + err.message;
+    $("faceOpStatus").className = "note bad";
+  }
+};
+
+// ===== WebGL 数字孪生：真实 STEP 外壳网格 + 按实物 6 视图安装的 5 个 SG90 舵机与原装单臂连杆 =====
+// 坐标：毫米，Y 向上，头朝 -X，尾朝 +X，左侧 = +Z（与 hardware/shell_mesh.json 同一坐标系）。
+// 外壳来自 hardware/shell_mesh.json（STEP 实测曲面）；
+// 4 个腿舵机卧装在底盘前后舵机槽（x∈[-36,-12] / [12,36]，y∈[-24.8,-13.0]），输出轴沿 ±Z 朝外伸出，
+// 尾舵机横装在尾部凹槽（x=54.5，耳孔 y=-6.0, z=±13.75），输出轴沿 +X 朝后伸出，单臂连杆朝 +Y 竖立并绕 X 轴左右摆。
+const TWIN = {
+  legLen: 23.0,
+  legTipR: 2.1,
+  tailLen: 19.0,
+  pivotY: -18.9,
+  pivotX: 29.7,
+  servoTopZ: 28.7,
+  legZ: 34.6,
+  pocket: { floorX: -45.0, frontX: -50.0, zHalf: 17.9, y0: 1.1, y1: 29.9 },
+  tailServoTopX: 62.45,
+  tailPivot: [67.0, -6.0, 5.45],
+  rotCenter: [0.0, -18.9, 0.0],
+  yaw: 38, el: 18, dist: 270,
+  gl: null, prog: null, gprog: null, meshes: {}, ready: false, dirty: true, raf: 0,
+  faceTex: null, faceCanvas: null, faceCtx: null, faceImg: new Image(), oledText: null,
+  legOn: {1: true, 2: true, 3: true, 4: true}, tailOn: true,
+  bodyY: 44, matrix: null,
+};
+
+const M4 = {
+  ident() { return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]); },
+  mul(a, b) {
+    const o = new Float32Array(16);
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) {
+      let s = 0;
+      for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k];
+      o[c * 4 + r] = s;
+    }
+    return o;
+  },
+  translate(x, y, z) { const m = M4.ident(); m[12] = x; m[13] = y; m[14] = z; return m; },
+  rotX(d) { const c = Math.cos(d * Math.PI / 180), s = Math.sin(d * Math.PI / 180); const m = M4.ident(); m[5] = c; m[6] = s; m[9] = -s; m[10] = c; return m; },
+  rotY(d) { const c = Math.cos(d * Math.PI / 180), s = Math.sin(d * Math.PI / 180); const m = M4.ident(); m[0] = c; m[2] = -s; m[8] = s; m[10] = c; return m; },
+  rotZ(d) { const c = Math.cos(d * Math.PI / 180), s = Math.sin(d * Math.PI / 180); const m = M4.ident(); m[0] = c; m[1] = s; m[4] = -s; m[5] = c; return m; },
+  perspective(fovDeg, asp, n, f) {
+    const t = 1 / Math.tan(fovDeg * Math.PI / 360);
+    const m = new Float32Array(16);
+    m[0] = t / asp; m[5] = t; m[10] = (f + n) / (n - f); m[11] = -1; m[14] = 2 * f * n / (n - f);
+    return m;
+  },
+  lookAt(e, c, u) {
+    let zx = e[0] - c[0], zy = e[1] - c[1], zz = e[2] - c[2];
+    let l = Math.hypot(zx, zy, zz); zx /= l; zy /= l; zz /= l;
+    let xx = u[1] * zz - u[2] * zy, xy = u[2] * zx - u[0] * zz, xz = u[0] * zy - u[1] * zx;
+    l = Math.hypot(xx, xy, xz); xx /= l; xy /= l; xz /= l;
+    const yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+    return new Float32Array([
+      xx, yx, zx, 0, xy, yy, zy, 0, xz, yz, zz, 0,
+      -(xx * e[0] + xy * e[1] + xz * e[2]),
+      -(yx * e[0] + yy * e[1] + yz * e[2]),
+      -(zx * e[0] + zy * e[1] + zz * e[2]), 1,
+    ]);
+  },
+  xform(m, p) {
+    return [
+      m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12],
+      m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13],
+      m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14],
+      m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15],
+    ];
+  },
+};
+
+class MeshBuilder {
+  constructor() { this.p = []; this.n = []; this.uv = []; this.hasUv = false; }
+  vert(p, n, uv) { this.p.push(p[0], p[1], p[2]); this.n.push(n[0], n[1], n[2]); this.uv.push(uv ? uv[0] : 0, uv ? uv[1] : 0); if (uv) this.hasUv = true; }
+  quad(a, b, c, d, n, uvs) {
+    const u = uvs || [null, null, null, null];
+    this.vert(a, n, u[0]); this.vert(b, n, u[1]); this.vert(c, n, u[2]);
+    this.vert(a, n, u[0]); this.vert(c, n, u[2]); this.vert(d, n, u[3]);
+  }
+  box(cx, cy, cz, sx, sy, sz) {
+    const x0 = cx - sx / 2, x1 = cx + sx / 2, y0 = cy - sy / 2, y1 = cy + sy / 2, z0 = cz - sz / 2, z1 = cz + sz / 2;
+    this.quad([x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[1,0,0]);
+    this.quad([x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],[-1,0,0]);
+    this.quad([x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0],[0,1,0]);
+    this.quad([x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1],[0,-1,0]);
+    this.quad([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],[0,0,1]);
+    this.quad([x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0],[0,0,-1]);
+  }
+  cylZ(cx, cy, z0, z1, r, seg = 28) {
+    for (let i = 0; i < seg; i++) {
+      const a0 = i / seg * 2 * Math.PI, a1 = (i + 1) / seg * 2 * Math.PI;
+      const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+      const p00 = [cx + r * c0, cy + r * s0, z0], p01 = [cx + r * c0, cy + r * s0, z1];
+      const p10 = [cx + r * c1, cy + r * s1, z0], p11 = [cx + r * c1, cy + r * s1, z1];
+      this.vert(p00, [c0, s0, 0]); this.vert(p10, [c1, s1, 0]); this.vert(p11, [c1, s1, 0]);
+      this.vert(p00, [c0, s0, 0]); this.vert(p11, [c1, s1, 0]); this.vert(p01, [c0, s0, 0]);
+      this.vert([cx, cy, z1], [0, 0, 1]); this.vert(p01, [0, 0, 1]); this.vert(p11, [0, 0, 1]);
+      this.vert([cx, cy, z0], [0, 0, -1]); this.vert(p10, [0, 0, -1]); this.vert(p00, [0, 0, -1]);
+    }
+  }
+  ellipsoid(cx, cy, cz, rx, ry, rz, seg = 20) {
+    const pt = (i, j) => {
+      const th = i / seg * Math.PI, ph = j / (seg * 2) * 2 * Math.PI;
+      const ux = Math.sin(th) * Math.cos(ph), uy = Math.cos(th), uz = Math.sin(th) * Math.sin(ph);
+      let nx = ux / rx, ny = uy / ry, nz = uz / rz;
+      const l = Math.hypot(nx, ny, nz);
+      return [[cx + rx * ux, cy + ry * uy, cz + rz * uz], [nx / l, ny / l, nz / l]];
+    };
+    for (let i = 0; i < seg; i++) for (let j = 0; j < seg * 2; j++) {
+      const a = pt(i, j), b = pt(i + 1, j), c = pt(i + 1, j + 1), d = pt(i, j + 1);
+      this.vert(a[0], a[1]); this.vert(b[0], b[1]); this.vert(c[0], c[1]);
+      this.vert(a[0], a[1]); this.vert(c[0], c[1]); this.vert(d[0], d[1]);
+    }
+  }
+  // 在 XY 平面内从 p0 到 p1 的变截面圆管；Z 向厚度 tz（椭圆截面），两端各接一个椭球帽。
+  tube(p0, r0, p1, r1, tz, seg = 20) {
+    const dx = p1[0] - p0[0], dy = p1[1] - p0[1], l = Math.hypot(dx, dy);
+    const px = -dy / l, py = dx / l;
+    const ring = (p, r, a) => {
+      const c = Math.cos(a), s = Math.sin(a);
+      return [[p[0] + px * r * c, p[1] + py * r * c, s * tz], [px * c / r, py * c / r, s / tz]];
+    };
+    const nrm = (v) => { const l2 = Math.hypot(v[0], v[1], v[2]); return [v[0] / l2, v[1] / l2, v[2] / l2]; };
+    for (let i = 0; i < seg; i++) {
+      const a0 = i / seg * 2 * Math.PI, a1 = (i + 1) / seg * 2 * Math.PI;
+      const A = ring(p0, r0, a0), B = ring(p0, r0, a1), C = ring(p1, r1, a1), D = ring(p1, r1, a0);
+      this.vert(A[0], nrm(A[1])); this.vert(B[0], nrm(B[1])); this.vert(C[0], nrm(C[1]));
+      this.vert(A[0], nrm(A[1])); this.vert(C[0], nrm(C[1])); this.vert(D[0], nrm(D[1]));
+    }
+    this.ellipsoid(p0[0], p0[1], 0, r0, r0, tz, 14);
+    this.ellipsoid(p1[0], p1[1], 0, r1, r1, tz, 14);
+  }
+  // 平面着色三角形：法线朝外（相对 ctr 参考内点），用于 3D 打印件的棱角质感。
+  tri(a, b, c, ctr) {
+    const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    const l = Math.hypot(n[0], n[1], n[2]) || 1;
+    n = [n[0] / l, n[1] / l, n[2] / l];
+    const d = n[0] * (a[0] - ctr[0]) + n[1] * (a[1] - ctr[1]) + n[2] * (a[2] - ctr[2]);
+    if (d < 0) n = [-n[0], -n[1], -n[2]];
+    this.vert(a, n); this.vert(b, n); this.vert(c, n);
+  }
+  // 凸多边形（XY，逆时针）沿 Z 挤出 z0..z1 的棱柱。
+  prism(poly, z0, z1) {
+    const n = poly.length;
+    let cx = 0, cy = 0;
+    for (const p of poly) { cx += p[0]; cy += p[1]; }
+    cx /= n; cy /= n;
+    const ctr = [cx, cy, (z0 + z1) / 2];
+    for (let i = 0; i < n; i++) {
+      const a = poly[i], b = poly[(i + 1) % n];
+      this.tri([a[0], a[1], z0], [b[0], b[1], z0], [b[0], b[1], z1], ctr);
+      this.tri([a[0], a[1], z0], [b[0], b[1], z1], [a[0], a[1], z1], ctr);
+    }
+    for (let i = 1; i < n - 1; i++) {
+      this.tri([poly[0][0], poly[0][1], z1], [poly[i][0], poly[i][1], z1], [poly[i + 1][0], poly[i + 1][1], z1], ctr);
+      this.tri([poly[0][0], poly[0][1], z0], [poly[i + 1][0], poly[i + 1][1], z0], [poly[i][0], poly[i][1], z0], ctr);
+    }
+  }
+  // 两圈同样点数的环之间蒙皮（平面法线），两端加端盖。
+  loft(A, B) {
+    const n = A.length;
+    const all = A.concat(B);
+    const ctr = [0, 0, 0];
+    for (const p of all) { ctr[0] += p[0]; ctr[1] += p[1]; ctr[2] += p[2]; }
+    ctr[0] /= all.length; ctr[1] /= all.length; ctr[2] /= all.length;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      this.tri(A[i], A[j], B[j], ctr);
+      this.tri(A[i], B[j], B[i], ctr);
+    }
+    for (let i = 1; i < n - 1; i++) {
+      this.tri(A[0], A[i + 1], A[i], ctr);
+      this.tri(B[0], B[i], B[i + 1], ctr);
+    }
+  }
+  upload(gl) {
+    const mk = (arr) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW); return b; };
+    return { pos: mk(this.p), nor: mk(this.n), uv: this.hasUv ? mk(this.uv) : null, count: this.p.length / 3 };
+  }
+}
+
+const TWIN_VS = `
+attribute vec3 aPos; attribute vec3 aNor; attribute vec2 aUv;
+uniform mat4 uModel; uniform mat4 uVP;
+varying vec3 vN; varying vec3 vW; varying vec2 vUv;
+void main() {
+  vec4 w = uModel * vec4(aPos, 1.0);
+  vW = w.xyz; vN = (uModel * vec4(aNor, 0.0)).xyz; vUv = aUv;
+  gl_Position = uVP * w;
+}`;
+
+const TWIN_FS = `
+precision mediump float;
+varying vec3 vN; varying vec3 vW; varying vec2 vUv;
+uniform vec3 uColor; uniform float uAlpha; uniform float uSpec; uniform float uUseTex;
+uniform vec3 uCam; uniform sampler2D uTex;
+void main() {
+  if (uUseTex > 0.5) {
+    vec3 t = texture2D(uTex, vUv).rgb;
+    vec3 N0 = normalize(vN);
+    vec3 V0 = normalize(uCam - vW);
+    float gloss = pow(1.0 - max(dot(N0, V0), 0.0), 3.0) * 0.10;
+    gl_FragColor = vec4(t * 1.45 + vec3(0.012, 0.016, 0.03) + gloss, 1.0);
+    return;
+  }
+  vec3 N = normalize(vN);
+  if (!gl_FrontFacing) N = -N;
+  vec3 V = normalize(uCam - vW);
+  vec3 Lk = normalize(vec3(-0.45, 0.85, 0.55));
+  vec3 Lf = normalize(vec3(0.75, 0.25, -0.55));
+  vec3 Lr = normalize(vec3(0.2, 0.4, -0.9));
+  float kd = max(dot(N, Lk), 0.0);
+  float fd = max(dot(N, Lf), 0.0) * 0.28;
+  float hemi = 0.5 + 0.5 * N.y;
+  vec3 amb = mix(vec3(0.34, 0.32, 0.31), vec3(0.66, 0.70, 0.78), hemi);
+  vec3 col = uColor * (amb * 0.82 + vec3(1.0, 0.97, 0.92) * kd * 0.80 + vec3(0.7, 0.8, 1.0) * fd);
+  vec3 H = normalize(Lk + V);
+  col += vec3(1.0) * pow(max(dot(N, H), 0.0), 38.0) * uSpec;
+  col += vec3(0.5, 0.6, 0.8) * pow(1.0 - max(dot(N, V), 0.0), 3.0) * max(dot(N, Lr), 0.0) * 0.18;
+  gl_FragColor = vec4(min(col, vec3(1.0)), uAlpha);
+}`;
+
+const TWIN_GFS = `
+precision mediump float;
+varying vec3 vW;
+uniform vec2 uBodyXZ; uniform float uShadowK;
+float sdBox(vec2 p, vec2 b, float r) { vec2 d = abs(p) - b + r; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - r; }
+void main() {
+  float R = length(vW.xz);
+  float fade = 1.0 - smoothstep(110.0, 330.0, R);
+  vec2 gp = abs(fract(vW.xz / 20.0 + 0.5) - 0.5) * 20.0;
+  float line = 1.0 - smoothstep(0.0, 0.7, min(gp.x, gp.y));
+  float sd = sdBox(vW.xz - uBodyXZ, vec2(52.0, 30.0), 10.0);
+  float sh = (1.0 - smoothstep(-4.0, 34.0, sd)) * uShadowK;
+  vec3 c = mix(vec3(0.10, 0.13, 0.18), vec3(0.45, 0.55, 0.70), line * 0.55);
+  float a = fade * (0.22 + line * 0.16) + sh * 0.65;
+  gl_FragColor = vec4(c * (1.0 - sh * 0.9), clamp(a, 0.0, 0.92));
+}`;
+
+function twinShader(gl, type, src) {
+  const sh = gl.createShader(type);
+  gl.shaderSource(sh, src);
+  gl.compileShader(sh);
+  if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
+  return sh;
+}
+function twinProgram(gl, fs) {
+  const p = gl.createProgram();
+  gl.attachShader(p, twinShader(gl, gl.VERTEX_SHADER, TWIN_VS));
+  gl.attachShader(p, twinShader(gl, gl.FRAGMENT_SHADER, fs));
+  gl.bindAttribLocation(p, 0, "aPos"); gl.bindAttribLocation(p, 1, "aNor"); gl.bindAttribLocation(p, 2, "aUv");
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  p.u = {};
+  for (const n of ["uModel", "uVP", "uColor", "uAlpha", "uSpec", "uUseTex", "uCam", "uTex", "uBodyXZ", "uShadowK"]) p.u[n] = gl.getUniformLocation(p, n);
+  return p;
+}
+
+// 凸包（Andrew 单调链），返回逆时针点列。
+function convexHull(pts) {
+  const p = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [], up = [];
+  for (const q of p) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+  for (let i = p.length - 1; i >= 0; i--) { const q = p[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+  lo.pop(); up.pop();
+  return lo.concat(up);
+}
+
+// 生成标准 SG90 白色单臂舵机连杆（摇臂）：
+// 局部原点在输出轴中心，+Z 为朝外端面（带中心螺丝和 4 个定位孔），臂沿 dirY（-1 向下，+1 向上）延伸 len mm。
+function buildServoHorn(gl, len, hubR, tipR, dirY) {
+  const arm = new MeshBuilder();
+  const pts = [];
+  for (let k = 0; k < 20; k++) {
+    const a = k / 20 * 2 * Math.PI;
+    pts.push([hubR * Math.cos(a), hubR * Math.sin(a)]);
+    pts.push([tipR * Math.cos(a), dirY * len + tipR * Math.sin(a)]);
+  }
+  arm.prism(convexHull(pts), -1.0, 1.0);
+  // 朝向舵机一侧的套筒凸台（套在白色花键轴上）
+  arm.cylZ(0, 0, -2.8, 1.0, hubR * 0.92, 22);
+
+  // 中心金属固定螺丝 + 摇臂上 4 个定位小孔（深色细节）
+  const screw = new MeshBuilder();
+  screw.cylZ(0, 0, 1.0, 1.45, 1.55, 16);
+
+  const holes = new MeshBuilder();
+  const nHoles = 4;
+  for (let i = 0; i < nHoles; i++) {
+    const y = dirY * (6.2 + i * ((len - 8.2) / (nHoles - 1)));
+    holes.cylZ(0, y, 0.96, 1.08, 0.62, 10);
+  }
+  return { arm: arm.upload(gl), screw: screw.upload(gl), holes: holes.upload(gl) };
+}
+
+function twinBuildParts(gl) {
+  const T = TWIN;
+  const parts = {};
+
+  // 标准 SG90 舵机（局部坐标：原点在顶面输出轴中心，+Z 朝输出轴，+X 朝远离轴的机身方向，Y 为 11.8 mm 厚度）：
+  // - 本体 22.5 × 11.8 × 22.7 mm（x∈[-5.8, 16.7], y∈[-5.9, 5.9], z∈[-22.7, 0]）
+  // - 安装耳 32.2 × 11.8 × 2.5 mm，耳背面 z=-7.95（恰好卡进底盘 z=±22.0 槽 / 贴紧尾面 x=54.5，孔距 27.5 mm）
+  // - 顶部双圆齿轮罩（主圆 r=5.8 + 副圆 r=2.9，高 4.0 mm）
+  const sv = new MeshBuilder();
+  sv.box(5.45, 0, -11.35, 22.5, 11.8, 22.7);       // 主壳体
+  sv.box(5.45, 0, -6.70, 32.2, 11.8, 2.5);         // 双侧安装耳
+  sv.cylZ(0, 0, 0, 4.0, 5.8, 24);                  // 主齿轮圆台
+  sv.cylZ(5.8, 0, 0, 4.0, 2.9, 18);                // 副齿轮小圆台
+  parts.servo = sv.upload(gl);
+
+  // SG90 白色花键输出轴
+  const shaft = new MeshBuilder();
+  shaft.cylZ(0, 0, 4.0, 6.6, 2.3, 18);
+  parts.servoShaft = shaft.upload(gl);
+
+  // SG90 底部/侧面黑底标贴（与实物底视图一致）
+  const lbl = new MeshBuilder();
+  lbl.box(5.45, -5.96, -12.6, 16.5, 0.14, 15.0);
+  lbl.box(5.45,  5.96, -12.6, 16.5, 0.14, 15.0);
+  parts.servoLabel = lbl.upload(gl);
+
+  // SG90 安装耳两颗黄铜色固定螺丝（x=-8.30 与 x=+19.20，间距 27.5 mm，与 STEP 尾孔 z=±13.75 完全重合）
+  const earSc = new MeshBuilder();
+  earSc.cylZ(-8.30, 0, -5.45, -4.3, 1.5, 12);
+  earSc.cylZ(19.20, 0, -5.45, -4.3, 1.5, 12);
+  parts.servoScrews = earSc.upload(gl);
+
+  // 腿和尾巴均采用 SG90 原装单臂连杆（腿 90° 垂直向下 -Y；尾巴 90° 垂直向上 +Y）
+  const legHorn = buildServoHorn(gl, T.legLen, 3.8, T.legTipR, -1);
+  parts.legArm = legHorn.arm;
+  parts.legScrew = legHorn.screw;
+  parts.legHoles = legHorn.holes;
+
+  const tailHorn = buildServoHorn(gl, T.tailLen, 3.6, 1.9, 1);
+  parts.tailArm = tailHorn.arm;
+  parts.tailScrew = tailHorn.screw;
+  parts.tailHoles = tailHorn.holes;
+
+  // OLED 模块（嵌入头部凹槽，按实物正面照：4 个 GND/VCC/SCL/SDA 焊盘在上方，玻璃在下方）
+  const P = T.pocket, yc = (P.y0 + P.y1) / 2;
+  const pcb = new MeshBuilder();
+  pcb.box(P.floorX - 0.8, yc, 0, 1.6, 27.6, 35.2);
+  parts.oledPcb = pcb.upload(gl);
+
+  const bezel = new MeshBuilder();
+  bezel.box(P.floorX - 1.75, yc - 1.6, 0, 0.3, 18.0, 31.8);
+  parts.oledBezel = bezel.upload(gl);
+
+  const glass = new MeshBuilder();
+  const gx = P.floorX - 1.93, gh = 7.4, gw = 14.8, gy = yc - 1.5;
+  glass.quad([gx, gy - gh, -gw], [gx, gy - gh, gw], [gx, gy + gh, gw], [gx, gy + gh, -gw], [-1, 0, 0],
+    [[0, 1], [1, 1], [1, 0], [0, 0]]);
+  parts.oledGlass = glass.upload(gl);
+
+  // 上方 4 个引脚焊盘 + 两侧固定圆孔金环
+  const pad = new MeshBuilder();
+  for (const dz of [-3.8, -1.27, 1.27, 3.8]) pad.box(P.floorX - 1.7, P.y1 - 2.6, dz, 0.2, 1.4, 1.4);
+  for (const dz of [-15.2, 15.2]) pad.box(P.floorX - 1.7, P.y1 - 2.6, dz, 0.2, 2.4, 2.4);
+  parts.oledPads = pad.upload(gl);
+  return parts;
+}
+
+function twinUploadShell(gl, mesh) {
+  const v = mesh.vertices, nrm = mesh.normals, tri = mesh.triangles;
+  // JSON 为扁平数组：vertices/normals = [x,y,z,...]，triangles = [i,j,k,...]
+  const pos = new Float32Array(tri.length * 3), nor = new Float32Array(tri.length * 3);
+  for (let i = 0; i < tri.length; i++) {
+    const k = tri[i] * 3;
+    pos[i * 3] = v[k]; pos[i * 3 + 1] = v[k + 1]; pos[i * 3 + 2] = v[k + 2];
+    nor[i * 3] = nrm[k]; nor[i * 3 + 1] = nrm[k + 1]; nor[i * 3 + 2] = nrm[k + 2];
+  }
+  const mk = (a) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW); return b; };
+  return { pos: mk(pos), nor: mk(nor), uv: null, count: tri.length };
+}
+
+function twinDrawMesh(m, model, color, opts = {}) {
+  const gl = TWIN.gl, p = TWIN.prog;
+  gl.uniformMatrix4fv(p.u.uModel, false, model);
+  gl.uniform3fv(p.u.uColor, color);
+  gl.uniform1f(p.u.uAlpha, opts.alpha ?? 1);
+  gl.uniform1f(p.u.uSpec, opts.spec ?? 0.12);
+  gl.uniform1f(p.u.uUseTex, opts.tex ? 1 : 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, m.pos); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, m.nor); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+  if (m.uv) { gl.bindBuffer(gl.ARRAY_BUFFER, m.uv); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 0, 0); }
+  else { gl.disableVertexAttribArray(2); gl.vertexAttrib2f(2, 0, 0); }
+  gl.drawArrays(gl.TRIANGLES, 0, m.count);
+}
+
+const TWIN_C = {
+  pla: [0.94, 0.94, 0.92],
+  servo: [0.11, 0.34, 0.76],
+  servoLabel: [0.11, 0.13, 0.14],
+  horn: [0.96, 0.96, 0.95],
+  hole: [0.22, 0.25, 0.30],
+  screw: [0.76, 0.72, 0.56],
+  pcb: [0.06, 0.26, 0.50],
+  pad: [0.85, 0.74, 0.34],
+  bezel: [0.02, 0.02, 0.03],
+};
+
+function twinPose() {
+  const T = TWIN, L = T.legLen, R = T.legTipR;
+  // 每条腿在机身系中的支撑深度（相对 pivotY=-18.9）：最低不小于舵机底面距离 5.9 mm（y=-24.8）
+  const legAng = (ch) => Math.max(0, Math.min(180, visAngle[ch] ?? 90));
+  const drop = (ch) => {
+    const rad = legAng(ch) * Math.PI / 180;
+    return Math.max(5.9, L * Math.sin(rad) + R);
+  };
+  const h1 = drop(1), h2 = drop(2), h3 = drop(3), h4 = drop(4);
+  const hFront = (h1 + h2) / 2, hRear = (h3 + h4) / 2;
+  const hLeft = (h1 + h3) / 2, hRight = (h2 + h4) / 2;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const pitch = clamp(-Math.atan2(hFront - hRear, T.pivotX * 2) * 180 / Math.PI, -28, 28);
+  const roll = clamp(Math.atan2(hRight - hLeft, T.legZ * 2) * 180 / Math.PI, -12, 12);
+
+  // 用纯旋转矩阵算出 4 条腿尖 + 4 个舵机底角的最低点，精确贴地 y=0（既不悬空也不穿地）
+  const c = T.rotCenter;
+  const rotM = M4.mul(M4.translate(c[0], c[1], c[2]),
+    M4.mul(M4.rotZ(pitch), M4.mul(M4.rotX(roll), M4.translate(-c[0], -c[1], -c[2]))));
+  const px = T.pivotX, py = T.pivotY, lz = T.legZ;
+  const pts = [
+    [-35.5, -24.8,  28.7], [-35.5, -24.8, -28.7],
+    [ 35.5, -24.8,  28.7], [ 35.5, -24.8, -28.7],
+  ];
+  for (const [ch, x, z] of [[1, -px, lz], [2, -px, -lz], [3, px, lz], [4, px, -lz]]) {
+    const rad = legAng(ch) * Math.PI / 180;
+    pts.push([x - L * Math.cos(rad), py - L * Math.sin(rad) - R, z]);
+  }
+  let minY = Infinity;
+  for (const p of pts) {
+    const wp = M4.xform(rotM, p);
+    if (wp[1] < minY) minY = wp[1];
+  }
+  T.bodyY = Math.max(24.8, -minY);
+  return M4.mul(M4.translate(0, T.bodyY, 0), rotM);
+}
+
+function twinDrawServo(model, withScrews = false) {
+  const M = TWIN.meshes;
+  twinDrawMesh(M.servo, model, TWIN_C.servo, { spec: 0.42 });
+  twinDrawMesh(M.servoLabel, model, TWIN_C.servoLabel, { spec: 0.12 });
+  twinDrawMesh(M.servoShaft, model, TWIN_C.horn, { spec: 0.18 });
+  if (withScrews) twinDrawMesh(M.servoScrews, model, TWIN_C.screw, { spec: 0.6 });
+}
+
+function twinRender() {
+  const T = TWIN;
+  T.raf = 0;
+  if (!T.ready) return;
+  const gl = T.gl, cv = gl.canvas;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(2, Math.round(cv.clientWidth * dpr)), h = Math.max(2, Math.round(cv.clientHeight * dpr));
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  gl.viewport(0, 0, w, h);
+  gl.clearColor(0, 0, 0, 0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+  const body = twinPose();
+  T.matrix = body;
+  const yaw = T.yaw * Math.PI / 180, el = T.el * Math.PI / 180;
+  const target = [4, 24, 0];
+  const eye = [
+    target[0] - T.dist * Math.cos(el) * Math.cos(yaw),
+    target[1] + T.dist * Math.sin(el),
+    target[2] + T.dist * Math.cos(el) * Math.sin(yaw),
+  ];
+  const view = M4.lookAt(eye, target, [0, 1, 0]);
+  const vp = M4.mul(M4.perspective(32, w / h, 20, 2000), view);
+  T.vp = vp;
+
+  // 地面（半透明网格 + 投影）
+  const gp = T.gprog;
+  gl.useProgram(gp);
+  gl.uniformMatrix4fv(gp.u.uVP, false, vp);
+  gl.uniformMatrix4fv(gp.u.uModel, false, M4.ident());
+  gl.uniform2f(gp.u.uBodyXZ, 2, 0);
+  gl.uniform1f(gp.u.uShadowK, Math.max(0.35, Math.min(1, 1.25 - T.bodyY / 90)));
+  gl.depthMask(false);
+  gl.bindBuffer(gl.ARRAY_BUFFER, T.meshes.ground.pos); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, T.meshes.ground.nor); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+  gl.disableVertexAttribArray(2); gl.vertexAttrib2f(2, 0, 0);
+  gl.drawArrays(gl.TRIANGLES, 0, T.meshes.ground.count);
+  gl.depthMask(true);
+
+  gl.useProgram(T.prog);
+  gl.uniformMatrix4fv(T.prog.u.uVP, false, vp);
+  gl.uniform3fv(T.prog.u.uCam, eye);
+  gl.uniform1i(T.prog.u.uTex, 0);
+
+  const M = T.meshes;
+  twinDrawMesh(M.shell, body, TWIN_C.pla, { spec: 0.10 });
+
+  // OLED 模块（位于头部凹槽，焊盘在上、屏幕在下）
+  twinDrawMesh(M.oledPcb, body, TWIN_C.pcb, { spec: 0.35 });
+  twinDrawMesh(M.oledPads, body, TWIN_C.pad, { spec: 0.55 });
+  twinDrawMesh(M.oledBezel, body, TWIN_C.bezel, { spec: 0.6 });
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, T.faceTex);
+  twinDrawMesh(M.oledGlass, body, [1, 1, 1], { tex: true });
+
+  const ph = T.pivotY, px = T.pivotX, lz = T.legZ, szTop = T.servoTopZ;
+  const chans = [[1, -px, lz], [2, -px, -lz], [3, px, lz], [4, px, -lz]];
+
+  // 4 个腿部 SG90 舵机（纯刚体旋转，无镜像）：
+  // 1左前(+Z,轴朝+Z,体朝+X) / 2右前(-Z,轴朝-Z,体朝+X) / 3左后(+Z,轴朝+Z,体朝-X) / 4右后(-Z,轴朝-Z,体朝-X)
+  const legServoRot = { 1: M4.ident(), 2: M4.rotX(180), 3: M4.rotZ(180), 4: M4.rotY(180) };
+  for (const [ch, x, z] of chans) {
+    const sgn = z > 0 ? 1 : -1;
+    const sm = M4.mul(body, M4.mul(M4.translate(x, ph, sgn * szTop), legServoRot[ch]));
+    twinDrawServo(sm, false);
+  }
+
+  // 尾舵机：横装在尾部 x=54.5 凹槽，耳孔固定于 (54.5, -6.0, ±13.75)，输出轴朝 +X 指向正后方、偏左 z=+5.45
+  const tailServoM = M4.mul(body, M4.mul(M4.translate(T.tailServoTopX, T.tailPivot[1], T.tailPivot[2]), M4.rotY(90)));
+  twinDrawServo(tailServoM, true);
+
+  // 4 条腿原装单臂连杆（0° 向前 -X，90° 垂直向下 -Y，180° 向后 +X）
+  const legModels = [];
+  for (const [ch, x, z] of chans) {
+    const a = visAngle[ch] ?? 90;
+    const faceOut = z > 0 ? M4.ident() : M4.rotY(180);
+    const m = M4.mul(body, M4.mul(M4.translate(x, ph, z), M4.mul(M4.rotZ(a - 90), faceOut)));
+    legModels.push([ch, m]);
+  }
+  for (const [ch, m] of legModels) {
+    if (!T.legOn[ch]) continue;
+    twinDrawMesh(M.legArm, m, TWIN_C.horn, { spec: 0.16 });
+    twinDrawMesh(M.legScrew, m, TWIN_C.screw, { spec: 0.6 });
+    twinDrawMesh(M.legHoles, m, TWIN_C.hole, { spec: 0.05 });
+  }
+
+  // 尾巴原装单臂连杆：90° 朝 +Y 竖立，绕 +X 轴在 YZ 平面左右摆动（30° 偏右，150° 偏左）
+  const tailAng = (visAngle.tail ?? 90) - 90;
+  const tm = M4.mul(body, M4.mul(M4.translate(T.tailPivot[0], T.tailPivot[1], T.tailPivot[2]),
+    M4.mul(M4.rotX(tailAng), M4.rotY(90))));
+  if (T.tailOn) {
+    twinDrawMesh(M.tailArm, tm, TWIN_C.horn, { spec: 0.16 });
+    twinDrawMesh(M.tailScrew, tm, TWIN_C.screw, { spec: 0.6 });
+    twinDrawMesh(M.tailHoles, tm, TWIN_C.hole, { spec: 0.05 });
+  }
+
+  // 断开舵机 5V 时半透明提示
+  gl.depthMask(false);
+  for (const [ch, m] of legModels) {
+    if (T.legOn[ch]) continue;
+    twinDrawMesh(M.legArm, m, TWIN_C.horn, { alpha: 0.32, spec: 0 });
+  }
+  if (!T.tailOn) twinDrawMesh(M.tailArm, tm, TWIN_C.horn, { alpha: 0.32, spec: 0 });
+  gl.depthMask(true);
+
+  twinUpdateTags(body, w, h);
+}
+
+function twinUpdateTags(body, w, h) {
+  const T = TWIN, box = $("legTags");
+  if (!box || !T.vp) return;
+  const labels = {1: "1左前", 2: "2右前", 3: "3左后", 4: "4右后"};
+  const pos = {1: [-T.pivotX, T.pivotY, T.legZ + 7], 2: [-T.pivotX, T.pivotY, -T.legZ - 7], 3: [T.pivotX, T.pivotY, T.legZ + 7], 4: [T.pivotX, T.pivotY, -T.legZ - 7]};
+  if (!box.children.length) {
+    for (const ch of [1, 2, 3, 4]) {
+      const d = document.createElement("div");
+      d.className = "leg-tag"; d.dataset.ch = ch; d.textContent = labels[ch];
+      box.appendChild(d);
+    }
+  }
+  for (const d of box.children) {
+    const ch = Number(d.dataset.ch);
+    const wp = M4.xform(body, pos[ch]);
+    const c = M4.xform(T.vp, wp);
+    if (c[3] <= 0) { d.style.display = "none"; continue; }
+    d.style.display = "block";
+    d.style.left = ((c[0] / c[3] * 0.5 + 0.5) * 100).toFixed(2) + "%";
+    d.style.top = ((1 - (c[1] / c[3] * 0.5 + 0.5)) * 100).toFixed(2) + "%";
+    d.style.opacity = T.legOn[ch] ? 1 : 0.5;
+  }
+}
+
+function twinInvalidate() {
+  TWIN.dirty = true;
+  if (!TWIN.raf && TWIN.ready) TWIN.raf = requestAnimationFrame(twinRender);
+}
+
+function twinPaintFace() {
+  const T = TWIN;
+  if (!T.faceCtx) return;
+  const ctx = T.faceCtx;
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, 128, 64);
+  if (T.faceImg.complete && T.faceImg.naturalWidth) ctx.drawImage(T.faceImg, 0, 0, 128, 64);
+  const ot = T.oledText;
+  if (ot && ot.text) {
+    if (ot.clear) { ctx.fillStyle = "#000"; ctx.fillRect(0, 0, 128, 64); }
+    ctx.fillStyle = "#56c8ff";
+    ctx.textBaseline = "top";
+    ctx.font = `bold ${ot.font === 6 ? 9 : 14}px monospace`;
+    const lines = String(ot.text).split("\n");
+    lines.forEach((ln, i) => ctx.fillText(ln, ot.x || 0, (ot.y || 0) + i * (ot.font === 6 ? 10 : 15)));
+  }
+  if (T.gl && T.faceTex) {
+    const gl = T.gl;
+    gl.bindTexture(gl.TEXTURE_2D, T.faceTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, T.faceCanvas);
+    gl.generateMipmap(gl.TEXTURE_2D);
+  }
+  twinInvalidate();
+}
+
+async function buildDog() {
+  const T = TWIN, cv = $("glview"), msg = $("glMsg");
+  const fail = (t) => { if (msg) { msg.textContent = t; msg.style.display = "block"; } };
+  let gl = null;
+  try { gl = cv.getContext("webgl", { antialias: true, alpha: true, premultipliedAlpha: false }); } catch (e) { /* fall through */ }
+  if (!gl) { fail("此浏览器不支持 WebGL，无法显示 3D 外壳（控制面板其余功能不受影响）。"); return; }
+  T.gl = gl;
+  try {
+    T.prog = twinProgram(gl, TWIN_FS);
+    T.gprog = twinProgram(gl, TWIN_GFS);
+  } catch (e) { fail("着色器编译失败：" + e.message); return; }
+
+  const ground = new MeshBuilder();
+  ground.quad([-420, 0, -420], [420, 0, -420], [420, 0, 420], [-420, 0, 420], [0, 1, 0]);
+  T.meshes.ground = ground.upload(gl);
+  Object.assign(T.meshes, twinBuildParts(gl));
+
+  T.faceCanvas = document.createElement("canvas");
+  T.faceCanvas.width = 128; T.faceCanvas.height = 64;
+  T.faceCtx = T.faceCanvas.getContext("2d");
+  T.faceTex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, T.faceTex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  T.faceImg.onload = twinPaintFace;
+  twinPaintFace();
+
+  try {
+    const res = await fetch("/shell_mesh");
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    T.meshes.shell = twinUploadShell(gl, await res.json());
+  } catch (e) {
+    fail("外壳网格 /shell_mesh 加载失败：" + e.message + "（请重启 sim/server.py）");
+    return;
+  }
+  T.ready = true;
+  T.matrix = M4.ident();
+
+  let drag = false, lx = 0, ly = 0;
+  cv.addEventListener("pointerdown", (e) => { drag = true; lx = e.clientX; ly = e.clientY; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    T.yaw -= (e.clientX - lx) * 0.45;
+    // 上滑露出肚皮（相机下移），下滑露出后背。
+    T.el = Math.max(-75, Math.min(80, T.el + (e.clientY - ly) * 0.35));
+    lx = e.clientX; ly = e.clientY;
+    twinInvalidate();
+  });
+  cv.addEventListener("pointerup", () => { drag = false; });
+  cv.addEventListener("pointercancel", () => { drag = false; });
+  cv.addEventListener("dblclick", () => { T.yaw = 38; T.el = 18; T.dist = 270; twinInvalidate(); });
+  cv.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    T.dist = Math.max(140, Math.min(640, T.dist * (e.deltaY > 0 ? 1.08 : 0.92)));
+    twinInvalidate();
+  }, { passive: false });
+  window.addEventListener("resize", twinInvalidate);
+  twinInvalidate();
+}
+
+$("estopBtn").onclick = async () => {
+  stopWag();
+  await api("/act", {kind: "estop", release_pwm: true});
+  await refresh();
+};
+$("resumeBtn").onclick = async () => {
+  await api("/act", {kind: "resume"});
+  await refresh();
+};
+$("sendOledText").onclick = async () => {
+  try {
+    await api("/act", {kind: "oled_text", text: $("oledTextInput").value, x: 8, y: 24, font: 8, clear: true});
+    await refresh();
+  } catch (err) {
+    $("calStatus").textContent = "显示失败: " + err.message;
+  }
+};
+$("clearOledText").onclick = async () => {
+  try {
+    await api("/act", {kind: "face", face: 5});
+    await refresh();
+  } catch (err) {
+    $("calStatus").textContent = "切换失败: " + err.message;
+  }
+};
+async function submitCalibration(persist) {
+  const trims = {}, soft_limits = {};
+  for (const tr of $("calTable").querySelectorAll("tbody tr")) {
+    const id = tr.dataset.sid;
+    trims[id] = Math.round(+tr.querySelector('[data-k="trim_deg"]').value);
+    const lo = Math.round(+tr.querySelector('[data-k="min_deg"]').value);
+    const hi = Math.round(+tr.querySelector('[data-k="max_deg"]').value);
+    soft_limits[id] = [lo, hi];
+  }
+  try {
+    await api("/calibration", {trims, soft_limits, persist});
+    $("calStatus").textContent = persist ? "已保存到 hardware/calibration.json" : "已应用到当前内存";
+    $("calStatus").className = "ok";
+    await refresh();
+  } catch (err) {
+    $("calStatus").textContent = "标定失败: " + err.message;
+    $("calStatus").className = "bad";
+  }
+}
+$("applyCalMem").onclick = () => submitCalibration(false);
+$("saveCalDisk").onclick = () => submitCalibration(true);
+
+async function refreshSu03tStatus() {
+  try {
+    const st = await api("/voice/su03t/status");
+    const binSel = $("su03tBinSel");
+    const portSel = $("su03tPortSel");
+    binSel.innerHTML = (st.firmwares || []).map(f =>
+      `<option value="${f.path.replace(/"/g, '&quot;')}">[${f.source}] ${f.name} (${Math.round((f.size_bytes||0)/1024)} KB)</option>`
+    ).join("") || `<option value="">未找到 *_update.bin（请放入 voice/firmware/）</option>`;
+    portSel.innerHTML = (st.ports || []).map(p =>
+      `<option value="${p.port}">${p.port} (${p.description})</option>`
+    ).join("") || `<option value="">未检测到串口</option>`;
+    if (!$("su03tStatus").textContent) {
+      $("su03tStatus").textContent = st.latest_export
+        ? `最新导出的智能公元工程 JSON：${st.latest_export}`
+        : "尚未导出智能公元工程 JSON；改完上方词表后点击「虚拟烧录」再点导出即可。";
+    }
+  } catch (err) {
+    $("su03tStatus").textContent = "读取 SU-03T 状态失败: " + err.message;
+  }
+}
+
+$("su03tRefreshBtn").onclick = () => refreshSu03tStatus();
+
+$("su03tExportBtn").onclick = async () => {
+  try {
+    $("su03tStatus").textContent = "正在同步 firmware/src/voice_map.h 并导出智能公元 JSON...";
+    const res = await api("/voice/su03t/export", {
+      enable_self_study: $("su03tSelfStudy").checked,
+      sync_stm32: true,
+    });
+    const bind = res.audio_binding || {};
+    const bindLines = (bind.bindings || []).slice(0, 12).map(b =>
+      `  · [${b.purpose}] 词条「${b.binding_word}」 ← ${b.local_file}`
+    );
+    if ((bind.bindings || []).length > 12) bindLines.push(`  · …共 ${bind.bindings.length} 条`);
+    $("su03tStatus").textContent = [
+      `导出成功！版本=${res.version}，唤醒词=${(res.wake_words || []).join("/")}，命令数=${res.command_count}，离线自学习=${res.enable_self_study ? "已开启" : "关闭"}`,
+      `STM32 映射已更新：${res.stm32_voice_map ? res.stm32_voice_map.header : "未更新"}`,
+      `导入文件（上传到 smartpi.cn）：${res.latest_json}`,
+      `个性化音频绑定清单：${res.audio_binding_json || "无"}（引用 ${(bind.total_bytes || 0)} 字节 / 预算 2MB）`,
+      ...(bindLines.length ? ["绑定摘要：", ...bindLines] : ["未配置 reply_audio/action_music，可跳过个性化音频。"]),
+      `下一步：打开 smartpi.cn → 导入 JSON →（有音效则按清单绑定个性化音频）→ 生成固件 → 下载 *_update.bin 放入 voice/firmware/ → 点「刷新列表」并烧录。`,
+    ].join("\n");
+  } catch (err) {
+    $("su03tStatus").textContent = "导出失败: " + err.message;
+  }
+};
+
+async function runSu03tFlash(launch) {
+  try {
+    const bin_path = $("su03tBinSel").value;
+    const com_port = $("su03tPortSel").value;
+    const res = await api("/voice/su03t/flash", { bin_path, com_port, stage_tool: true, launch });
+    if (launch) {
+      $("su03tStatus").textContent = `已启动小扳手 UniOneUpdateTool.exe (PID=${res.pid})，已预配端口=${res.configured_port || "默认"}，固件=${res.staged_firmware}。请在软件中点击烧录后再接 5V 上电！`;
+    } else {
+      $("su03tStatus").textContent = [
+        `校验通过（防变砖检查 OK）：${res.firmware.name} (${Math.round(res.firmware.size_bytes/1024)} KB, sha256=${res.firmware.sha256.slice(0,12)}...)`,
+        `已预配 unionedebug.ini 端口=${res.staged ? res.staged.configured_port : (res.selected_port || "无")}`,
+        ...(res.flash_steps || []),
+      ].join("\n");
+    }
+  } catch (err) {
+    $("su03tStatus").textContent = "烧录准备失败: " + err.message;
+  }
+}
+
+$("su03tStageBtn").onclick = () => runSu03tFlash(false);
+$("su03tLaunchBtn").onclick = () => runSu03tFlash(true);
+
+buildDog();
+redrawPaint();
+refresh();
+refreshSu03tStatus();
+setInterval(() => { refresh(true).catch(() => {}); }, 600);
+</script>
+</body>
+</html>

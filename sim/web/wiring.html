@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>RanaPet 虚拟接线台</title>
+<style>
+  :root {
+    --bg: #1e1e1e; --panel: #252526; --line: #3c3c3c; --text: #e0e0e0;
+    --muted: #9a9a9a; --accent: #0e639c; --grid: #2a2a2a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font: 13px/1.4 "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg); color: var(--text); min-height: 100vh;
+  }
+  header {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    padding: 10px 14px; border-bottom: 1px solid var(--line); background: #111;
+  }
+  header h1 { font-size: 16px; margin: 0 6px 0 0; }
+  .pill { padding: 2px 9px; border-radius: 99px; border: 1px solid #555; color: var(--muted); font-size: 12px; }
+  .pill.ok { color: #89d185; border-color: #3a7a3a; }
+  .pill.bad { color: #f48771; border-color: #a04040; }
+  .pill.warn { color: #e2c08d; border-color: #8a6a30; }
+  a.nav { color: #75beff; text-decoration: none; border: 1px solid #0e639c; padding: 4px 10px; border-radius: 4px; }
+  button {
+    font: inherit; color: var(--text); background: #333; border: 1px solid #555;
+    border-radius: 4px; padding: 4px 10px; cursor: pointer;
+  }
+  button:hover { background: #404040; }
+  button.primary { background: var(--accent); border-color: #1177bb; }
+  button.danger { color: #f48771; border-color: #a04040; background: #3a1f1f; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  main {
+    display: grid; grid-template-columns: 250px 1fr 300px;
+    gap: 0; height: calc(100vh - 52px);
+  }
+  @media (max-width: 1100px) { main { grid-template-columns: 1fr; height: auto; } }
+  aside, .side {
+    background: var(--panel); border-right: 1px solid var(--line);
+    overflow: auto; padding: 10px 12px;
+  }
+  .side { border-right: none; border-left: 1px solid var(--line); }
+  h2 { font-size: 13px; margin: 0 0 8px; text-transform: uppercase; letter-spacing: 0.04em; color: #ccc; }
+  .note { color: var(--muted); font-size: 11.5px; margin: 0 0 8px; }
+  .mod-card {
+    border: 1px solid var(--line); border-radius: 4px; padding: 7px; margin: 0 0 7px; background: #1b1b1b;
+  }
+  .mod-card h3 { margin: 0 0 3px; font-size: 12px; }
+  .pin-chip {
+    display: inline-block; font: 10px ui-monospace, Consolas, monospace;
+    padding: 1px 5px; margin: 1px; border-radius: 3px; border: 1px solid #555; background: #111;
+  }
+  .center { display: flex; flex-direction: column; min-width: 0; background: #1a1a1a; }
+  .toolbar {
+    display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 10px;
+    border-bottom: 1px solid var(--line); background: #222;
+  }
+  #benchWrap {
+    flex: 1; overflow: hidden; position: relative;
+    background:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px),
+      #1e1e1e;
+    background-size: 10px 10px;
+    cursor: grab; touch-action: none;
+  }
+  #benchWrap.panning { cursor: grabbing; }
+  #scene {
+    position: absolute; left: 0; top: 0; width: 1600px; height: 1100px;
+    transform-origin: 0 0; will-change: transform;
+  }
+  #wiresSvg {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; overflow: visible; z-index: 1;
+  }
+  #wiresSvg path {
+    fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: 0.95;
+    pointer-events: none;
+  }
+  #wiresSvg path.hit {
+    stroke: transparent; stroke-width: 12; opacity: 1; pointer-events: stroke; cursor: pointer;
+  }
+  #wiresSvg path.hl {
+    stroke-width: 4; filter: drop-shadow(0 0 4px #fff8); opacity: 1;
+  }
+  #wiresSvg path.preview { stroke-dasharray: 5 4; opacity: 0.7; pointer-events: none; }
+  .part {
+    position: absolute; z-index: 2; user-select: none;
+    border-radius: 3px; box-shadow: 0 2px 8px #0008;
+    cursor: pointer;
+  }
+  .part.selected {
+    z-index: 4;
+    outline: 2px solid #f1c40f;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 1px #f1c40f88, 0 4px 14px #000a;
+    cursor: grab;
+  }
+  .part.selected.dragging, .part.dragging { z-index: 5; opacity: 0.92; cursor: grabbing; }
+  .part-body {
+    position: relative; border: 1.5px solid #555; border-radius: 3px;
+    background: linear-gradient(160deg, #2d4a2d 0%, #1e3320 100%);
+    color: #d8e8d8; font: 11px/1.2 ui-monospace, Consolas, monospace;
+  }
+  .part.mcu .part-body { background: linear-gradient(160deg, #1a3a5c 0%, #0f2438 100%); border-color: #4a7ab0; color: #d0e4ff; }
+  .part.rail .part-body { background: #222; border-color: #666; }
+  .part.servo .part-body { background: linear-gradient(160deg, #1e4a7a 0%, #143050 100%); border-color: #3d7ec4; }
+  .part.oled .part-body { background: linear-gradient(160deg, #12305a 0%, #0a1a30 100%); border-color: #2ec48a; }
+  .part.voice .part-body { background: linear-gradient(160deg, #3a5a20 0%, #243814 100%); border-color: #6a9a40; }
+  .part.bt .part-body { background: linear-gradient(160deg, #1a4060 0%, #102838 100%); border-color: #4aa0d0; }
+  .part.touch .part-body { background: linear-gradient(160deg, #4a3a1a 0%, #302610 100%); border-color: #c0a040; }
+  .part.power .part-body { background: linear-gradient(160deg, #4a2020 0%, #301010 100%); border-color: #c0392b; }
+  .part.optional { opacity: 0.45; filter: grayscale(0.4); }
+  .part.optional.open { opacity: 1; filter: none; }
+  .part-title {
+    text-align: center; font-weight: 700; font-size: 10px; padding: 4px 6px 2px;
+    letter-spacing: 0.02em; cursor: grab; border-bottom: 1px solid #ffffff18;
+  }
+  .part-title:active { cursor: grabbing; }
+  .part-sub { text-align: center; font-size: 9px; color: #ffffff88; padding: 0 4px 4px; cursor: grab; }
+  .pins-col {
+    display: flex; flex-direction: column; gap: 1px; padding: 2px 0;
+  }
+  .pin {
+    display: flex; align-items: center; gap: 3px; height: 16px;
+    padding: 0 3px; cursor: crosshair; border-radius: 2px;
+  }
+  .pin:hover { background: #ffffff18; }
+  .pin.selected { background: #f1c40f44; outline: 1px solid #f1c40f; }
+  .pin.wire-hl {
+    background: #ffffff22; outline: 1.5px solid #fff; box-shadow: 0 0 8px #fff6;
+  }
+  .pin.wire-hl .dot {
+    transform: scale(1.35);
+    box-shadow: 0 0 0 2px #fff, 0 0 10px #fff8;
+  }
+  .pin.connected .dot { box-shadow: 0 0 0 1.5px #fff8; }
+  .pin.left { flex-direction: row; }
+  .pin.right { flex-direction: row-reverse; text-align: right; }
+  .pin.top, .pin.bottom { justify-content: center; }
+  .dot {
+    width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid #fff;
+    flex: 0 0 auto; background: #888;
+  }
+  .pin-name { font-size: 9px; white-space: nowrap; }
+  .layout-row { display: flex; justify-content: space-between; gap: 0; }
+  .status-list { list-style: none; padding: 0; margin: 0; }
+  .status-list li {
+    border: 1px solid var(--line); border-radius: 4px; padding: 7px; margin: 0 0 5px; background: #1b1b1b; font-size: 12px;
+  }
+  .status-list li.ok { border-color: #3a7a3a; }
+  .status-list li.fail, .status-list li.blocked { border-color: #a04040; }
+  .status-list li.skip { border-color: #8a6a30; }
+  .status-list .t { font-weight: 700; }
+  .wire-list {
+    max-height: 160px; overflow: auto; font: 10.5px/1.35 ui-monospace, Consolas, monospace;
+    background: #111; border: 1px solid var(--line); border-radius: 4px; padding: 5px;
+  }
+  .wire-list div { display: flex; justify-content: space-between; gap: 4px; padding: 2px 4px; border-radius: 3px; cursor: pointer; }
+  .wire-list div:hover { background: #ffffff10; }
+  .wire-list div.active { background: #ffffff18; outline: 1px solid #fff6; }
+  .wire-list button { padding: 0 5px; font-size: 10px; }
+  details > summary { cursor: pointer; color: #75beff; margin-bottom: 4px; font-size: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>RanaPet 虚拟接线台</h1>
+  <span class="pill" id="wirePill">线缆 0</span>
+  <span class="pill" id="checkPill">未校验</span>
+  <a class="nav" href="/">← 仿真指令面板</a>
+  <span class="note" style="margin:0">点选模块后拖动 · 空白处平移画布 · 滚轮缩放 · 点针脚连线</span>
+</header>
+<main>
+  <aside>
+    <h2>接口速查</h2>
+    <p class="note">来源 <code>hardware/wiring_plan.json</code>。文档：协议与引脚速查。</p>
+    <div id="specList"></div>
+  </aside>
+  <div class="center">
+    <div class="toolbar">
+      <button id="btnCheck" class="primary">校验接线</button>
+      <button id="btnPower" class="primary" disabled>虚拟通电自检</button>
+      <button id="btnFillReq">填入必接参考</button>
+      <button id="btnFillAll">填入含可选</button>
+      <button id="btnUndo">撤销</button>
+      <button id="btnClear" class="danger">清空线</button>
+      <button id="btnResetLayout">复位布局</button>
+      <span style="flex:1"></span>
+      <button id="btnZoomOut" title="缩小">−</button>
+      <span class="pill" id="zoomPill">100%</span>
+      <button id="btnZoomIn" title="放大">+</button>
+      <button id="btnZoomReset" title="复位视图">适应</button>
+    </div>
+    <div id="benchWrap"><div id="scene"><svg id="wiresSvg"></svg></div></div>
+  </div>
+  <div class="side">
+    <h2>校验 / 通电</h2>
+    <p class="note" id="summary">尚未校验。</p>
+    <h2>子系统探针</h2>
+    <ul class="status-list" id="probeList"></ul>
+    <h2>通电烟雾</h2>
+    <ul class="status-list" id="smokeList"></ul>
+    <h2>提示</h2>
+    <ul class="status-list" id="hintList"></ul>
+    <h2>线缆列表</h2>
+    <div class="wire-list" id="wireList"></div>
+  </div>
+</main>
+<script>
+const STORE_WIRES = "cleverdog.wiring.wires.v1";
+const STORE_LAYOUT = "cleverdog.wiring.layout.v1";
+const GRID = 10;
+const $ = (id) => document.getElementById(id);
+
+let plan = null;
+let wires = [];
+let undoStack = [];
+let selectedPin = null;
+let selectedWire = null; // [a, b] when a completed wire is highlighted
+let selectedPart = null; // part id when a module is selected for dragging
+let lastCheck = null;
+let pinMeta = {};
+let kindColors = {};
+let openOptional = new Set();
+let partPos = {}; // id -> {x,y}
+let partEls = {};
+let pinEls = {};
+let drag = null;
+let pan = null; // { ox, oy, vx, vy } when panning the viewport
+let view = { x: 24, y: 24, z: 1 }; // pan + zoom
+const ZOOM_MIN = 0.35, ZOOM_MAX = 2.5;
+
+const DEFAULT_LAYOUT = {
+  rails: { x: 40, y: 30 },
+  mcu: { x: 40, y: 110 },
+  charger: { x: 320, y: 110 },
+  battery: { x: 320, y: 280 },
+  servo_fl: { x: 560, y: 90 },
+  servo_fr: { x: 720, y: 90 },
+  servo_rl: { x: 560, y: 250 },
+  servo_rr: { x: 720, y: 250 },
+  servo_tail: { x: 880, y: 160 },
+  oled: { x: 560, y: 440 },
+  su03t: { x: 760, y: 440 },
+  mic: { x: 980, y: 440 },
+  speaker: { x: 980, y: 560 },
+  jdy23: { x: 1180, y: 120 },
+  ttp223: { x: 1180, y: 300 },
+};
+
+async function api(path, body) {
+  const opts = body === undefined
+    ? {}
+    : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+  const res = await fetch(path, opts);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || res.statusText);
+  return data;
+}
+
+function snap(v) { return Math.round(v / GRID) * GRID; }
+function normEdge(a, b) { return a <= b ? [a, b] : [b, a]; }
+function edgeKey(a, b) { const [x, y] = normEdge(a, b); return x + "|" + y; }
+function hasWire(a, b) {
+  const k = edgeKey(a, b);
+  return wires.some(([x, y]) => edgeKey(x, y) === k);
+}
+function colorForKind(kind) {
+  return kindColors[kind] || "#9ec5ff";
+}
+function wireColor(a, b) {
+  const ka = pinMeta[a]?.kind, kb = pinMeta[b]?.kind;
+  if (ka === "gnd" || kb === "gnd") return kindColors.gnd || "#222222";
+  if (ka === "power" || kb === "power" || ka === "battery" || kb === "battery") return kindColors.power || "#c0392b";
+  if (ka === "pwm" || kb === "pwm") return kindColors.pwm || "#f1c40f";
+  if ((ka || "").startsWith("uart") || (kb || "").startsWith("uart")) return kindColors.uart_tx || "#27ae60";
+  if (ka === "i2c" || kb === "i2c") return kindColors.i2c || "#8e44ad";
+  return colorForKind(ka || kb);
+}
+
+function pushUndo() {
+  undoStack.push(wires.map((w) => w.slice()));
+  if (undoStack.length > 80) undoStack.shift();
+}
+
+function setWires(next, { save = true } = {}) {
+  const seen = new Set();
+  wires = [];
+  for (const w of next) {
+    if (!w || w.length < 2 || w[0] === w[1]) continue;
+    const e = normEdge(String(w[0]), String(w[1]));
+    const k = edgeKey(e[0], e[1]);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    wires.push(e);
+  }
+  if (selectedWire && !hasWire(selectedWire[0], selectedWire[1])) {
+    selectedWire = null;
+    for (const el of Object.values(pinEls)) el.classList.remove("wire-hl");
+  } else if (selectedWire) {
+    const [a, b] = selectedWire;
+    for (const [pid, el] of Object.entries(pinEls)) {
+      el.classList.toggle("wire-hl", pid === a || pid === b);
+    }
+  }
+  if (save) localStorage.setItem(STORE_WIRES, JSON.stringify(wires));
+  $("wirePill").textContent = `线缆 ${wires.length}`;
+  renderWires();
+  renderWireList();
+  markConnected();
+  $("btnPower").disabled = !(lastCheck && lastCheck.ok);
+}
+
+function toggleWire(a, b) {
+  pushUndo();
+  if (hasWire(a, b)) {
+    const k = edgeKey(a, b);
+    setWires(wires.filter(([x, y]) => edgeKey(x, y) !== k));
+  } else {
+    setWires(wires.concat([normEdge(a, b)]));
+  }
+  invalidateCheck();
+}
+
+function invalidateCheck() {
+  lastCheck = null;
+  $("checkPill").textContent = "未校验";
+  $("checkPill").className = "pill";
+  $("btnPower").disabled = true;
+}
+
+function applyView({ redraw = false } = {}) {
+  const scene = $("scene");
+  const wrap = $("benchWrap");
+  if (!scene || !wrap) return;
+  scene.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.z})`;
+  const g = Math.max(4, GRID * view.z);
+  wrap.style.backgroundSize = `${g}px ${g}px`;
+  wrap.style.backgroundPosition = `${view.x}px ${view.y}px`;
+  const pill = $("zoomPill");
+  if (pill) pill.textContent = `${Math.round(view.z * 100)}%`;
+  if (redraw) renderWires();
+}
+
+function screenToScene(clientX, clientY) {
+  const wr = $("benchWrap").getBoundingClientRect();
+  return {
+    x: (clientX - wr.left - view.x) / view.z,
+    y: (clientY - wr.top - view.y) / view.z,
+  };
+}
+
+function setZoomAt(nextZ, clientX, clientY) {
+  const z0 = view.z;
+  const z1 = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, nextZ));
+  if (Math.abs(z1 - z0) < 1e-6) return;
+  const wrap = $("benchWrap");
+  const wr = wrap.getBoundingClientRect();
+  const cx = clientX ?? (wr.left + wr.width / 2);
+  const cy = clientY ?? (wr.top + wr.height / 2);
+  const sx = (cx - wr.left - view.x) / z0;
+  const sy = (cy - wr.top - view.y) / z0;
+  view.z = z1;
+  view.x = cx - wr.left - sx * z1;
+  view.y = cy - wr.top - sy * z1;
+  applyView({ redraw: true });
+}
+
+function fitView() {
+  const wrap = $("benchWrap");
+  const wr = wrap.getBoundingClientRect();
+  if (wr.width < 40 || wr.height < 40) {
+    view = { x: 24, y: 24, z: 1 };
+    applyView({ redraw: true });
+    return;
+  }
+  const pad = 40;
+  const z = Math.min(
+    ZOOM_MAX,
+    Math.max(ZOOM_MIN, Math.min((wr.width - pad * 2) / 1600, (wr.height - pad * 2) / 1100))
+  );
+  view.z = z;
+  view.x = (wr.width - 1600 * z) / 2;
+  view.y = Math.max(16, (wr.height - 1100 * z) / 2);
+  applyView({ redraw: true });
+}
+
+function pinCenter(pid) {
+  const el = pinEls[pid];
+  const scene = $("scene");
+  if (!el || !scene) return null;
+  const dot = el.querySelector(".dot");
+  const sr = scene.getBoundingClientRect();
+  const dr = dot.getBoundingClientRect();
+  return {
+    x: (dr.left + dr.width / 2 - sr.left) / view.z,
+    y: (dr.top + dr.height / 2 - sr.top) / view.z,
+  };
+}
+
+/** Wokwi-style orthogonal route with a mid elbow. */
+function manhattanPath(p0, p1, lane = 0) {
+  const dx = p1.x - p0.x, dy = p1.y - p0.y;
+  const offset = (lane % 7) * 8 - 24;
+  if (Math.abs(dx) < 2) return `M ${p0.x} ${p0.y} L ${p1.x} ${p1.y}`;
+  if (Math.abs(dy) < 2) return `M ${p0.x} ${p0.y} L ${p1.x} ${p1.y}`;
+  // leave pin horizontally a bit, then vertical, then to target
+  const midX = snap((p0.x + p1.x) / 2 + offset);
+  return `M ${p0.x} ${p0.y} L ${midX} ${p0.y} L ${midX} ${p1.y} L ${p1.x} ${p1.y}`;
+}
+
+function selectPart(id) {
+  if (selectedPart && partEls[selectedPart]) partEls[selectedPart].classList.remove("selected");
+  selectedPart = id || null;
+  if (selectedPart && partEls[selectedPart]) partEls[selectedPart].classList.add("selected");
+}
+
+function clearPartSelection() {
+  selectPart(null);
+}
+
+function clearWireHighlight() {
+  if (!selectedWire) return;
+  selectedWire = null;
+  for (const el of Object.values(pinEls)) el.classList.remove("wire-hl");
+  renderWires();
+  renderWireList();
+}
+
+function highlightWire(a, b) {
+  if (!a || !b || a === b) return;
+  if (!hasWire(a, b)) return;
+  // both ends must resolve on the bench
+  if (!pinEls[a] || !pinEls[b]) return;
+  clearPartSelection();
+  if (selectedPin) {
+    pinEls[selectedPin]?.classList.remove("selected");
+    selectedPin = null;
+  }
+  const next = normEdge(a, b);
+  const same = selectedWire && edgeKey(selectedWire[0], selectedWire[1]) === edgeKey(next[0], next[1]);
+  if (same) {
+    clearWireHighlight();
+    return;
+  }
+  selectedWire = next;
+  for (const [pid, el] of Object.entries(pinEls)) {
+    el.classList.toggle("wire-hl", pid === next[0] || pid === next[1]);
+  }
+  renderWires();
+  renderWireList();
+}
+
+function renderWires(preview) {
+  const svg = $("wiresSvg");
+  svg.innerHTML = "";
+  const hlKey = selectedWire ? edgeKey(selectedWire[0], selectedWire[1]) : null;
+  wires.forEach(([a, b], i) => {
+    const pa = pinCenter(a), pb = pinCenter(b);
+    if (!pa || !pb) return;
+    const d = manhattanPath(pa, pb, i);
+    const color = wireColor(a, b);
+    const isHl = hlKey && edgeKey(a, b) === hlKey;
+
+    const hit = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    hit.setAttribute("d", d);
+    hit.classList.add("hit");
+    hit.style.strokeWidth = String(12 / view.z);
+    hit.dataset.a = a;
+    hit.dataset.b = b;
+    hit.onclick = (e) => {
+      e.stopPropagation();
+      highlightWire(a, b);
+    };
+    svg.appendChild(hit);
+
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", d);
+    path.setAttribute("stroke", color);
+    path.style.strokeWidth = String((isHl ? 4 : 2) / view.z);
+    if (isHl) path.classList.add("hl");
+    path.style.pointerEvents = "none";
+    svg.appendChild(path);
+  });
+  if (preview && selectedPin) {
+    const pa = pinCenter(selectedPin);
+    if (pa) {
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      path.setAttribute("d", manhattanPath(pa, preview, wires.length));
+      path.setAttribute("stroke", colorForKind(pinMeta[selectedPin]?.kind));
+      path.style.strokeWidth = String(2 / view.z);
+      path.classList.add("preview");
+      svg.appendChild(path);
+    }
+  }
+}
+
+function markConnected() {
+  const c = new Set();
+  for (const [a, b] of wires) { c.add(a); c.add(b); }
+  for (const [pid, el] of Object.entries(pinEls)) el.classList.toggle("connected", c.has(pid));
+}
+
+function renderWireList() {
+  const box = $("wireList");
+  if (!wires.length) { box.innerHTML = "<div style='color:#9a9a9a'>还没有线</div>"; return; }
+  box.innerHTML = "";
+  const hlKey = selectedWire ? edgeKey(selectedWire[0], selectedWire[1]) : null;
+  for (const [a, b] of wires) {
+    const row = document.createElement("div");
+    if (hlKey && edgeKey(a, b) === hlKey) row.classList.add("active");
+    const la = `${pinMeta[a]?.owner_label || ""}.${pinMeta[a]?.label || a}`;
+    const lb = `${pinMeta[b]?.owner_label || ""}.${pinMeta[b]?.label || b}`;
+    const span = document.createElement("span");
+    span.textContent = `${la} ↔ ${lb}`;
+    span.style.color = wireColor(a, b);
+    row.appendChild(span);
+    const del = document.createElement("button");
+    del.textContent = "删";
+    del.onclick = (e) => {
+      e.stopPropagation();
+      if (selectedWire && edgeKey(selectedWire[0], selectedWire[1]) === edgeKey(a, b)) {
+        selectedWire = null;
+        for (const el of Object.values(pinEls)) el.classList.remove("wire-hl");
+      }
+      toggleWire(a, b);
+    };
+    row.appendChild(del);
+    row.onclick = () => highlightWire(a, b);
+    box.appendChild(row);
+  }
+}
+
+function selectPin(pid) {
+  clearPartSelection();
+  if (selectedWire) {
+    selectedWire = null;
+    for (const el of Object.values(pinEls)) el.classList.remove("wire-hl");
+    renderWireList();
+  }
+  if (selectedPin === pid) {
+    pinEls[pid]?.classList.remove("selected");
+    selectedPin = null;
+    renderWires();
+    return;
+  }
+  if (selectedPin) {
+    const a = selectedPin;
+    pinEls[a]?.classList.remove("selected");
+    selectedPin = null;
+    toggleWire(a, pid);
+    renderWires();
+    return;
+  }
+  selectedPin = pid;
+  pinEls[pid]?.classList.add("selected");
+  renderWires();
+}
+
+function makePin(pin, ownerLabel, side) {
+  const row = document.createElement("div");
+  row.className = "pin " + (side === "right" ? "right" : "left");
+  row.dataset.pin = pin.id;
+  row.title = [pin.label, pin.hint, pin.kind, pin.id].filter(Boolean).join(" · ");
+  const dot = document.createElement("span");
+  dot.className = "dot";
+  dot.style.background = colorForKind(pin.kind);
+  const name = document.createElement("span");
+  name.className = "pin-name";
+  name.textContent = pin.label;
+  if (side === "right") { row.appendChild(name); row.appendChild(dot); }
+  else { row.appendChild(dot); row.appendChild(name); }
+  row.onclick = (e) => { e.stopPropagation(); selectPin(pin.id); };
+  pinEls[pin.id] = row;
+  pinMeta[pin.id] = { ...pin, owner_label: ownerLabel };
+  return row;
+}
+
+function partClass(mod) {
+  if (!mod) return "";
+  if (mod.id === "mcu" || mod.role === "controller") return "mcu";
+  if (mod.group === "servos") return "servo";
+  if (mod.group === "display") return "oled";
+  if (mod.group === "voice") return "voice";
+  if (mod.group === "bluetooth") return "bt";
+  if (mod.group === "optional") return "touch";
+  if (mod.group === "power") return "power";
+  return "";
+}
+
+function splitPins(pins) {
+  const left = [], right = [];
+  pins.forEach((p, i) => {
+    const side = p.side === "right" ? "right" : (p.side === "left" ? "left" : (i % 2 ? "right" : "left"));
+    (side === "right" ? right : left).push({ pin: p, side });
+  });
+  // balance
+  while (left.length > right.length + 1) right.push(left.pop());
+  while (right.length > left.length + 1) left.push(right.pop());
+  return { left, right };
+}
+
+function createPartEl(id, title, subtitle, pins, cssClass, required) {
+  const el = document.createElement("div");
+  el.className = "part " + (cssClass || "");
+  el.dataset.id = id;
+  if (required === false) {
+    el.classList.add("optional");
+    if (openOptional.has(id)) el.classList.add("open");
+  }
+  const body = document.createElement("div");
+  body.className = "part-body";
+  body.style.minWidth = pins.length > 8 ? "168px" : (pins.length > 4 ? "140px" : "120px");
+
+  const titleEl = document.createElement("div");
+  titleEl.className = "part-title";
+  titleEl.textContent = title + (required === false && !/可选/.test(title) ? " (可选)" : "");
+  body.appendChild(titleEl);
+  if (subtitle) {
+    const sub = document.createElement("div");
+    sub.className = "part-sub";
+    sub.textContent = subtitle;
+    body.appendChild(sub);
+  }
+
+  const collapsed = required === false && !openOptional.has(id);
+  if (collapsed) {
+    titleEl.style.cursor = "pointer";
+    titleEl.onclick = (e) => {
+      e.stopPropagation();
+      openOptional.add(id);
+      buildScene();
+    };
+  } else {
+    const row = document.createElement("div");
+    row.className = "layout-row";
+    const { left, right } = splitPins(pins);
+    const colL = document.createElement("div");
+    colL.className = "pins-col";
+    const colR = document.createElement("div");
+    colR.className = "pins-col";
+    for (const { pin } of left) colL.appendChild(makePin(pin, title, "left"));
+    for (const { pin } of right) colR.appendChild(makePin(pin, title, "right"));
+    row.appendChild(colL);
+    row.appendChild(colR);
+    body.appendChild(row);
+    if (required === false) {
+      titleEl.style.cursor = "pointer";
+      titleEl.title = "点击折叠并移除相关线";
+      titleEl.onclick = (e) => {
+        e.stopPropagation();
+        openOptional.delete(id);
+        const ids = new Set(pins.map((p) => p.id));
+        pushUndo();
+        setWires(wires.filter(([a, b]) => !ids.has(a) && !ids.has(b)));
+        buildScene();
+      };
+    }
+  }
+
+  const startDrag = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (selectedWire) {
+      selectedWire = null;
+      for (const pel of Object.values(pinEls)) pel.classList.remove("wire-hl");
+      renderWireList();
+    }
+    if (selectedPin) {
+      pinEls[selectedPin]?.classList.remove("selected");
+      selectedPin = null;
+      renderWires();
+    }
+    selectPart(id);
+    const pos = partPos[id] || { x: 0, y: 0 };
+    const s = screenToScene(e.clientX, e.clientY);
+    drag = { id, ox: s.x - pos.x, oy: s.y - pos.y };
+    el.classList.add("dragging");
+  };
+
+  el.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    if (e.target.closest(".pin")) return;
+    // optional: title click expands/collapses — don't steal that
+    if (required === false && e.target.closest(".part-title")) return;
+    e.stopPropagation();
+    const onChrome = !!(e.target.closest(".part-title") || e.target.closest(".part-sub"));
+    if (selectedPart === id || onChrome) {
+      startDrag(e);
+    } else {
+      // first click selects; next drag moves the whole module
+      if (selectedWire) clearWireHighlight();
+      if (selectedPin) {
+        pinEls[selectedPin]?.classList.remove("selected");
+        selectedPin = null;
+        renderWires();
+      }
+      selectPart(id);
+    }
+  });
+
+  el.appendChild(body);
+  partEls[id] = el;
+  if (selectedPart === id) el.classList.add("selected");
+  return el;
+}
+
+function placePart(id, el) {
+  const pos = partPos[id] || DEFAULT_LAYOUT[id] || { x: 40, y: 40 };
+  partPos[id] = { x: snap(pos.x), y: snap(pos.y) };
+  el.style.left = partPos[id].x + "px";
+  el.style.top = partPos[id].y + "px";
+  $("scene").appendChild(el);
+}
+
+function saveLayout() {
+  localStorage.setItem(STORE_LAYOUT, JSON.stringify(partPos));
+}
+
+function buildScene() {
+  const scene = $("scene");
+  const svg = $("wiresSvg");
+  scene.innerHTML = "";
+  scene.appendChild(svg);
+  pinEls = {};
+  partEls = {};
+
+  // Rails as a wide strip
+  const railPins = (plan.rails || []).map((r) => ({ ...r, side: "left" }));
+  placePart("rails", createPartEl("rails", "供电轨 POWER", "GND / 5V_logic / 5V_servo / 3V3", railPins, "rail", true));
+
+  for (const b of plan.boards || []) {
+    placePart(b.id, createPartEl(b.id, b.label, "STM32 Blue Pill style", b.pins || [], "mcu", b.required !== false));
+  }
+  for (const m of plan.modules || []) {
+    placePart(
+      m.id,
+      createPartEl(m.id, m.label, m.notes ? m.notes.slice(0, 42) : m.group, m.pins || [], partClass(m), m.required !== false)
+    );
+  }
+  renderWires();
+  markConnected();
+}
+
+function renderSpec() {
+  const box = $("specList");
+  box.innerHTML = "";
+  const add = (title, pins, notes) => {
+    const card = document.createElement("div");
+    card.className = "mod-card";
+    card.innerHTML = `<h3>${title}</h3>`;
+    if (notes) {
+      const n = document.createElement("div");
+      n.className = "note";
+      n.textContent = notes;
+      card.appendChild(n);
+    }
+    for (const p of pins || []) {
+      const chip = document.createElement("span");
+      chip.className = "pin-chip";
+      chip.style.borderColor = colorForKind(p.kind);
+      chip.textContent = p.label + (p.hint ? " · " + p.hint : "");
+      card.appendChild(chip);
+    }
+    box.appendChild(card);
+  };
+  add("供电轨", plan.rails || []);
+  for (const b of plan.boards || []) add(b.label, b.pins, b.notes);
+  const groups = {};
+  for (const m of plan.modules || []) (groups[m.group || "other"] ||= []).push(m);
+  for (const [g, mods] of Object.entries(groups)) {
+    const fold = document.createElement("details");
+    fold.open = ["servos", "power", "display", "voice"].includes(g);
+    fold.innerHTML = `<summary>${g}</summary>`;
+    const inner = document.createElement("div");
+    fold.appendChild(inner);
+    box.appendChild(fold);
+    for (const m of mods) {
+      const card = document.createElement("div");
+      card.className = "mod-card";
+      card.innerHTML = `<h3>${m.label}${m.required === false && !/可选/.test(m.label) ? "（可选）" : ""}</h3>`;
+      if (m.notes) {
+        const n = document.createElement("div");
+        n.className = "note";
+        n.textContent = m.notes;
+        card.appendChild(n);
+      }
+      for (const p of m.pins || []) {
+        const chip = document.createElement("span");
+        chip.className = "pin-chip";
+        chip.style.borderColor = colorForKind(p.kind);
+        chip.textContent = p.label;
+        card.appendChild(chip);
+      }
+      inner.appendChild(card);
+    }
+  }
+}
+
+function renderStatusList(el, items) {
+  el.innerHTML = "";
+  if (!items || !items.length) {
+    el.innerHTML = `<li class="skip"><span class="t">—</span><div class="note">暂无</div></li>`;
+    return;
+  }
+  for (const it of items) {
+    const li = document.createElement("li");
+    const st = it.state || it.status || "skip";
+    li.className = st === "ok" ? "ok" : (st === "fail" || st === "blocked" || st === "missing" ? "fail" : "skip");
+    li.innerHTML = `<div class="t">${it.label || it.id} · ${st}</div><div class="note">${it.detail || it.hint || ""}</div>`;
+    el.appendChild(li);
+  }
+}
+
+function showCheck(report) {
+  lastCheck = report;
+  $("summary").textContent = report.summary || "";
+  $("checkPill").textContent = report.ok ? "接线 OK" : "接线未过";
+  $("checkPill").className = "pill " + (report.ok ? "ok" : "bad");
+  $("btnPower").disabled = !report.ok;
+  renderStatusList($("probeList"), report.probes || []);
+  const hints = [];
+  for (const m of report.mistakes || []) hints.push({ label: "常见接错", state: "fail", detail: m });
+  for (const s of report.shorts || []) hints.push({ label: "短路", state: "fail", detail: s });
+  for (const h of report.missing_hints || []) hints.push({ label: "缺线", state: "fail", detail: h });
+  renderStatusList($("hintList"), hints);
+  $("smokeList").innerHTML = `<li class="skip"><span class="t">—</span><div class="note">校验通过后再通电</div></li>`;
+}
+
+async function doCheck() {
+  try { showCheck(await api("/wiring/check", { wires })); }
+  catch (err) { $("summary").textContent = "校验失败: " + err.message; }
+}
+
+async function doPowerOn() {
+  try {
+    const report = await api("/wiring/power_on", { wires });
+    showCheck(report.wiring || report);
+    $("summary").textContent = report.summary || "";
+    $("checkPill").textContent = report.ok ? "通电 OK" : "通电未过";
+    $("checkPill").className = "pill " + (report.ok ? "ok" : "bad");
+    renderStatusList($("smokeList"), report.smokes || []);
+  } catch (err) { $("summary").textContent = "通电失败: " + err.message; }
+}
+
+async function fillExpected(includeOptional) {
+  const data = await api("/wiring/expected" + (includeOptional ? "?optional=1" : ""));
+  pushUndo();
+  if (includeOptional) {
+    for (const m of plan.modules || []) if (m.required === false) openOptional.add(m.id);
+    buildScene();
+  }
+  setWires(data.wires || []);
+  invalidateCheck();
+  $("checkPill").textContent = "已填入参考";
+  $("checkPill").className = "pill warn";
+  await doCheck();
+}
+
+$("btnCheck").onclick = doCheck;
+$("btnPower").onclick = doPowerOn;
+$("btnFillReq").onclick = () => fillExpected(false);
+$("btnFillAll").onclick = () => fillExpected(true);
+$("btnUndo").onclick = () => {
+  if (!undoStack.length) return;
+  setWires(undoStack.pop());
+  invalidateCheck();
+};
+$("btnClear").onclick = () => {
+  pushUndo();
+  setWires([]);
+  invalidateCheck();
+  $("summary").textContent = "已清空线缆。";
+  $("probeList").innerHTML = "";
+  $("smokeList").innerHTML = "";
+  $("hintList").innerHTML = "";
+};
+$("btnResetLayout").onclick = () => {
+  partPos = { ...DEFAULT_LAYOUT };
+  saveLayout();
+  buildScene();
+  fitView();
+};
+$("btnZoomIn").onclick = () => setZoomAt(view.z * 1.15);
+$("btnZoomOut").onclick = () => setZoomAt(view.z / 1.15);
+$("btnZoomReset").onclick = () => fitView();
+
+function beginPan(e) {
+  pan = { ox: e.clientX, oy: e.clientY, vx: view.x, vy: view.y, moved: false };
+  $("benchWrap").classList.add("panning");
+  try { e.target.setPointerCapture?.(e.pointerId); } catch {}
+}
+
+$("benchWrap").addEventListener("pointerdown", (e) => {
+  if (drag) return;
+  // middle mouse always pans; left button pans on empty canvas
+  if (e.button === 1) {
+    e.preventDefault();
+    beginPan(e);
+    return;
+  }
+  if (e.button !== 0) return;
+  if (e.target.closest(".part") || e.target.closest(".pin") || e.target.closest("path.hit")) return;
+  beginPan(e);
+});
+
+window.addEventListener("pointermove", (e) => {
+  if (pan) {
+    const dx = e.clientX - pan.ox;
+    const dy = e.clientY - pan.oy;
+    if (Math.abs(dx) + Math.abs(dy) > 3) pan.moved = true;
+    view.x = pan.vx + dx;
+    view.y = pan.vy + dy;
+    applyView({ redraw: false });
+    return;
+  }
+  if (drag) {
+    const s = screenToScene(e.clientX, e.clientY);
+    const x = snap(s.x - drag.ox);
+    const y = snap(s.y - drag.oy);
+    partPos[drag.id] = { x: Math.max(0, x), y: Math.max(0, y) };
+    const el = partEls[drag.id];
+    if (el) { el.style.left = partPos[drag.id].x + "px"; el.style.top = partPos[drag.id].y + "px"; }
+    renderWires();
+    return;
+  }
+  if (selectedPin) {
+    renderWires(screenToScene(e.clientX, e.clientY));
+  }
+});
+window.addEventListener("pointerup", (e) => {
+  if (pan) {
+    const moved = pan.moved;
+    pan = null;
+    $("benchWrap").classList.remove("panning");
+    if (!moved && e.button === 0) {
+      if (e.target.closest(".pin") || e.target.closest(".part") || e.target.closest("path.hit")) return;
+      if (selectedWire) clearWireHighlight();
+      if (selectedPin) {
+        pinEls[selectedPin]?.classList.remove("selected");
+        selectedPin = null;
+        renderWires();
+      }
+      clearPartSelection();
+    }
+    return;
+  }
+  if (drag) {
+    partEls[drag.id]?.classList.remove("dragging");
+    saveLayout();
+    drag = null;
+    renderWires();
+  }
+});
+$("benchWrap").addEventListener("wheel", (e) => {
+  e.preventDefault();
+  const factor = e.deltaY < 0 ? 1.1 : 1 / 1.1;
+  setZoomAt(view.z * factor, e.clientX, e.clientY);
+}, { passive: false });
+$("benchWrap").addEventListener("contextmenu", (e) => {
+  // avoid menu when middle-click style interactions collide on some mice
+  if (e.button === 1) e.preventDefault();
+});
+window.addEventListener("resize", () => applyView({ redraw: true }));
+
+(async function init() {
+  plan = await api("/wiring/plan");
+  kindColors = Object.assign({
+    gnd: "#1a1a1a", power: "#c0392b", battery: "#8e44ad", pwm: "#f1c40f",
+    uart_tx: "#27ae60", uart_rx: "#1abc9c", i2c: "#9b59b6", gpio: "#3498db", analog: "#7f8c8d",
+  }, plan.kind_colors || {});
+  for (const r of plan.rails || []) pinMeta[r.id] = { ...r, owner_label: "供电轨" };
+  for (const b of plan.boards || []) for (const p of b.pins || []) pinMeta[p.id] = { ...p, owner_label: b.label };
+  for (const m of plan.modules || []) for (const p of m.pins || []) pinMeta[p.id] = { ...p, owner_label: m.label };
+
+  try {
+    const savedLayout = JSON.parse(localStorage.getItem(STORE_LAYOUT) || "null");
+    partPos = savedLayout && typeof savedLayout === "object" ? { ...DEFAULT_LAYOUT, ...savedLayout } : { ...DEFAULT_LAYOUT };
+  } catch { partPos = { ...DEFAULT_LAYOUT }; }
+
+  renderSpec();
+
+  let saved = [];
+  try { saved = JSON.parse(localStorage.getItem(STORE_WIRES) || "[]"); } catch { saved = []; }
+  if (Array.isArray(saved) && saved.length) {
+    const used = new Set(saved.flat());
+    for (const m of plan.modules || []) {
+      if (m.required === false && (m.pins || []).some((p) => used.has(p.id))) openOptional.add(m.id);
+    }
+  }
+  buildScene();
+  setWires(Array.isArray(saved) ? saved : [], { save: false });
+  fitView();
+})();
+</script>
+</body>
+</html>
