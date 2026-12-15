@@ -7,6 +7,7 @@ GET  /state          current hardware + firmware contract + AI telemetry + safet
 GET  /spec           digitized hardware/spec.json
 GET  /cad            extracted STEP geometry (hardware/cad_shell.json)
 GET  /shell_mesh     tessellated printed-shell mesh for the 3D twin (hardware/shell_mesh.json)
+GET  /tail_mesh      printable cat-tail mesh for the 3D twin (hardware/tail_mesh.json)
 GET  /wiring         interactive wiring bench (separate from the command panel)
 GET  /wiring/plan    hardware/wiring_plan.json
 GET  /wiring/expected  expected wire edges (required and/or optional)
@@ -56,6 +57,7 @@ WIRING_WEB = SIM_DIR / "web" / "wiring.html"
 WIRING_PLAN_PATH = ROOT / "hardware" / "wiring_plan.json"
 CAD_PATH = ROOT / "hardware" / "cad_shell.json"
 SHELL_MESH_PATH = ROOT / "hardware" / "shell_mesh.json"
+TAIL_MESH_PATH = ROOT / "hardware" / "tail_mesh.json"
 
 _SERVO_NAME_TO_CH = {"fl": 1, "fr": 2, "rl": 3, "rr": 4, "tail": "tail"}
 _FACE_NAMES = [
@@ -509,6 +511,11 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(SHELL_MESH_PATH.read_bytes(), content_type="application/json")
             else:
                 self._send({"error": "shell_mesh.json not generated; run python hardware/step_mesh.py"}, status=404)
+        elif path == "/tail_mesh":
+            if TAIL_MESH_PATH.is_file():
+                self._send(TAIL_MESH_PATH.read_bytes(), content_type="application/json")
+            else:
+                self._send({"error": "tail_mesh.json not generated; run python hardware/tail_mesh.py"}, status=404)
         elif path == "/cad":
             if CAD_PATH.is_file():
                 self._send(CAD_PATH.read_bytes(), content_type="application/json")

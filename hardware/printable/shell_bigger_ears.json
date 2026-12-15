@@ -1,0 +1,39 @@
+{
+  "name": "shell_bigger_ears",
+  "source_step": "参考资料/桌面宠物模型/桌面宠物模型/桌面宠物模型已打好孔且头部已加厚.STEP",
+  "stl": "shell_bigger_ears.stl",
+  "step": "shell_bigger_ears.step",
+  "units": "mm",
+  "bounds_mm": {
+    "min": [
+      -50.0,
+      -23.0,
+      -32.5
+    ],
+    "max": [
+      54.5,
+      50.0,
+      32.5
+    ],
+    "size": [
+      104.5,
+      73.0,
+      65.0
+    ]
+  },
+  "ear_tweak": {
+    "original_tip_y_mm": 35.0,
+    "new_tip_y_mm": 50.0,
+    "delta_height_mm": 15.0,
+    "base_y_mm": 30.8,
+    "center_z_mm": 16.0,
+    "base_half_width_z_mm": 6.0,
+    "thickness_x_mm": 3.2
+  },
+  "faces_mesh": 6532,
+  "print": {
+    "material": "PLA / PETG white",
+    "note": "Same as original shell; send STL or STEP to 代打. Ears only enlarged.",
+    "orientation": "follow original shell print orientation from the shop / previous order"
+  }
+}

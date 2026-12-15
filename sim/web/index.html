@@ -107,7 +107,7 @@
     <div id="view3d" role="img" aria-label="可拖动旋转的三维小猫">
       <canvas id="glview"></canvas><div id="legTags"></div><div id="glMsg" class="note" style="display:none;position:absolute;left:12px;top:12px;color:#fca5a5"></div>
     </div>
-    <p class="note">按住拖动旋转（上滑露出肚皮、下滑露出后背），滚轮缩放，双击复位。白色外壳来自打印件 STEP；4 个腿舵机卧装在底盘槽（轴沿 ±Z），尾舵机横装在尾面（轴沿 +X，连杆竖立绕 X 轴左右摆），腿和尾巴均采用 SG90 原装单臂连杆。</p>
+    <p class="note">按住拖动旋转（上滑露出肚皮、下滑露出后背），滚轮缩放，双击复位。白色外壳来自打印件 STEP；4 个腿舵机卧装在底盘槽（轴沿 ±Z），腿用 SG90 原装单臂连杆；尾舵机横装在尾面（轴沿 +X），装的是可打印卡通猫尾巴（绕 X 轴左右摆）。</p>
     <p class="note" id="servoNote"></p>
     <div class="row"><label>LED PC13</label><span id="led">?</span></div>
     <div class="row"><label>当前 Sign</label><span id="sign">?</span></div>
@@ -1390,8 +1390,9 @@ $("deleteFaceBtn").onclick = async () => {
 // ===== WebGL 数字孪生：真实 STEP 外壳网格 + 按实物 6 视图安装的 5 个 SG90 舵机与原装单臂连杆 =====
 // 坐标：毫米，Y 向上，头朝 -X，尾朝 +X，左侧 = +Z（与 hardware/shell_mesh.json 同一坐标系）。
 // 外壳来自 hardware/shell_mesh.json（STEP 实测曲面）；
+// 猫尾巴来自 hardware/tail_mesh.json（printable/cat_tail_sg90.stl，已烘焙到尾舵机 horn 局部系）；
 // 4 个腿舵机卧装在底盘前后舵机槽（x∈[-36,-12] / [12,36]，y∈[-24.8,-13.0]），输出轴沿 ±Z 朝外伸出，
-// 尾舵机横装在尾部凹槽（x=54.5，耳孔 y=-6.0, z=±13.75），输出轴沿 +X 朝后伸出，单臂连杆朝 +Y 竖立并绕 X 轴左右摆。
+// 尾舵机横装在尾部凹槽（x=54.5，耳孔 y=-6.0, z=±13.75），输出轴沿 +X 朝后伸出，猫尾朝 +Y 竖立并绕 X 轴左右摆。
 const TWIN = {
   legLen: 23.0,
   legTipR: 2.1,
@@ -1921,14 +1922,19 @@ function twinRender() {
     twinDrawMesh(M.legHoles, m, TWIN_C.hole, { spec: 0.05 });
   }
 
-  // 尾巴原装单臂连杆：90° 朝 +Y 竖立，绕 +X 轴在 YZ 平面左右摆动（30° 偏右，150° 偏左）
+  // 猫尾巴（printable STL）：90° 朝 +Y 竖立，绕 +X 轴在 YZ 平面左右摆动（30° 偏右，150° 偏左）
+  // 与原装单臂连杆共用 tm；有 tail 网格时画 PLA 猫尾，否则回退到原装 horn
   const tailAng = (visAngle.tail ?? 90) - 90;
   const tm = M4.mul(body, M4.mul(M4.translate(T.tailPivot[0], T.tailPivot[1], T.tailPivot[2]),
     M4.mul(M4.rotX(tailAng), M4.rotY(90))));
   if (T.tailOn) {
-    twinDrawMesh(M.tailArm, tm, TWIN_C.horn, { spec: 0.16 });
-    twinDrawMesh(M.tailScrew, tm, TWIN_C.screw, { spec: 0.6 });
-    twinDrawMesh(M.tailHoles, tm, TWIN_C.hole, { spec: 0.05 });
+    if (M.tail) {
+      twinDrawMesh(M.tail, tm, TWIN_C.pla, { spec: 0.12 });
+    } else {
+      twinDrawMesh(M.tailArm, tm, TWIN_C.horn, { spec: 0.16 });
+      twinDrawMesh(M.tailScrew, tm, TWIN_C.screw, { spec: 0.6 });
+      twinDrawMesh(M.tailHoles, tm, TWIN_C.hole, { spec: 0.05 });
+    }
   }
 
   // 断开舵机 5V 时半透明提示
@@ -1937,7 +1943,10 @@ function twinRender() {
     if (T.legOn[ch]) continue;
     twinDrawMesh(M.legArm, m, TWIN_C.horn, { alpha: 0.32, spec: 0 });
   }
-  if (!T.tailOn) twinDrawMesh(M.tailArm, tm, TWIN_C.horn, { alpha: 0.32, spec: 0 });
+  if (!T.tailOn) {
+    if (M.tail) twinDrawMesh(M.tail, tm, TWIN_C.pla, { alpha: 0.32, spec: 0 });
+    else twinDrawMesh(M.tailArm, tm, TWIN_C.horn, { alpha: 0.32, spec: 0 });
+  }
   gl.depthMask(true);
 
   twinUpdateTags(body, w, h);
@@ -2034,6 +2043,12 @@ async function buildDog() {
   } catch (e) {
     fail("外壳网格 /shell_mesh 加载失败：" + e.message + "（请重启 sim/server.py）");
     return;
+  }
+  try {
+    const tres = await fetch("/tail_mesh");
+    if (tres.ok) T.meshes.tail = twinUploadShell(gl, await tres.json());
+  } catch (e) {
+    /* optional: keep stock horn if cat-tail mesh missing */
   }
   T.ready = true;
   T.matrix = M4.ident();

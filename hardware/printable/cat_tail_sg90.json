@@ -1,0 +1,66 @@
+{
+  "name": "cat_tail_sg90",
+  "mount": "SG90 stock single-arm horn recessed in front pocket (solid unbroken back)",
+  "stl": "cat_tail_sg90.stl",
+  "units": "mm",
+  "bounds_mm": {
+    "min": [
+      -11.1,
+      -6.42,
+      0.0
+    ],
+    "max": [
+      21.57,
+      61.36,
+      6.5
+    ],
+    "size": [
+      32.67,
+      67.78,
+      6.5
+    ]
+  },
+  "volume_cm3": 6.344,
+  "faces": 3634,
+  "watertight": true,
+  "horn": {
+    "length_mm": 19.0,
+    "hub_r_mm": 3.6,
+    "tip_r_mm": 1.9,
+    "thickness_mm": 2.0,
+    "hole_ys_mm": [
+      6.2,
+      9.8,
+      13.4,
+      17.0
+    ],
+    "clearance_mm": 0.25,
+    "pocket_depth_mm": 2.4,
+    "screw_head_counterbore_dia_mm": 4.4,
+    "screw_head_counterbore_extra_depth_mm": 1.4,
+    "blind_pilot_hole_dia_mm": 1.4
+  },
+  "style": {
+    "silhouette": "traced directly from user's cartoon sketch (~68 mm tall, chubby S-hook)",
+    "body_thick_mm": 6.5,
+    "back_wall_under_arm_mm": 4.1,
+    "back_wall_under_hub_mm": 2.7,
+    "front_bevel_r_mm": 1.0,
+    "front": "teardrop SG90 horn pocket",
+    "back": "100% solid unbroken flat face"
+  },
+  "print": {
+    "material": "PLA / PETG (white)",
+    "layer_h_mm": 0.16,
+    "infill_pct": 20,
+    "walls": 3,
+    "orientation": "back face (Z=0) flat on bed, pocket facing up — ZERO supports",
+    "supports": "none",
+    "assembly": [
+      "1. 尾舵机通电归中到 90°，先用原装螺丝把白色单臂连杆竖直固定在舵机花键上",
+      "2. 把尾巴的正面凹槽套在白色单臂连杆上（中心盲沉孔会避让十字螺丝头）",
+      "3. 若紧配合偏松，可在凹槽内点少量 502/热熔胶，或穿过连杆小孔拧入短 M1.4 螺丝到盲孔加固",
+      "4. 背面完全打实无孔，装上后从后方看就是完整光滑的卡通猫尾"
+    ]
+  }
+}
