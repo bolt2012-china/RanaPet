@@ -42,11 +42,3 @@ python hardware/tail_mesh.py
 ```
 
 改完 STL 后务必再跑一次 `tail_mesh.py`，否则 sim 仍用旧的 `hardware/tail_mesh.json`。
-
-## 外壳 · 放大耳朵版
-
-基于官方 `桌面宠物模型已打好孔且头部已加厚.STEP`，仅把猫耳从 y=35 加高到 **y=50**（+15 mm），底座加宽。
-
-- `shell_bigger_ears.stl` / `shell_bigger_ears.step` — 代打直接发其中一个即可
-- `shell_bigger_ears_preview.png` — 预览
-- 重生：`python hardware/printable/gen_shell_bigger_ears.py`
